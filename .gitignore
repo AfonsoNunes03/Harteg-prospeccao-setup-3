@@ -11,3 +11,7 @@ dist/
 # Screenshots de auditoria (grandes, gerados por lead — nao commitar)
 scripts/services/screenshots/
 **/prospecting/audits/
+
+# Estrategia interna da Harteg (pricing real, posicionamento) — fica so
+# local, nunca em nenhum remote (publico ou privado)
+docs/harteg-estrategia-prospecao.md
