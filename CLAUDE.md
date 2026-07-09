@@ -418,7 +418,10 @@ Execute: `python3 setup/setup_audit.py`
 **IMPORTANTE:** Esta etapa deve usar Agent com Opus/Codex para uma revisao profunda e independente.
 
 O script vai:
-- Verificar todos os componentes instalados (13 checks)
+- Verificar todos os componentes instalados (16 checks: config, perfil,
+  Apify, Firecrawl, Groq, Playwright, WhatsApp, Email, rate limiter, copy
+  personalizada, dashboard, scripts, automacao, leads.json, SQLite,
+  checkpoints)
 - Corrigir automaticamente o que encontrar
 - Mostrar relatorio final
 
@@ -426,7 +429,7 @@ Apos o script:
 
 "Auditoria concluida!
 
-{N} de 13 checks passaram.
+{N} de 16 checks passaram.
 {problemas corrigidos automaticamente}
 
 Pronto para finalizar?"
