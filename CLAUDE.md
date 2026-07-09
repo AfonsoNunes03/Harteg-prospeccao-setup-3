@@ -468,13 +468,14 @@ O que voce tem agora:
 - Rate Limiter protegendo seu WhatsApp (30/dia)
 - Disparos de Email configurados (200/dia)
 - Dashboard de prospeccao com analise de potencial
-- Automacao diaria as 8h da manha
+- Automacao diaria as 8h da manha pronta, mas INATIVA ate a ativares
+  (evita disparos reais sem confirmares primeiro)
 
 Comandos para o dia a dia:
-/prospectar             buscar e disparar agora
+/prospectar             buscar, auditar e enviar o 1o contacto agora
 /leads                  ver dashboard de prospeccao
-/pausar-prospeccao      pausar automacao
-/retomar-prospeccao     retomar automacao
+/pausar-prospeccao      pausar a automacao diaria
+/retomar-prospeccao     ATIVAR a automacao diaria (passa a enviar mensagens reais)
 
 Nos vemos na Semana 4!
 ```

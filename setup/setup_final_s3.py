@@ -88,16 +88,25 @@ def run_dashboard_generation():
 
 
 def update_config_phase():
-    """Atualiza config.json com fase 3 completa."""
+    """Marca a Semana 3 como concluida em config.json.
+
+    NUNCA escreve em "phase_completed" — esse campo pertence ao Setup 1
+    (harteg-atendimento-setup-1), que o usa como contador monotono do seu
+    proprio progresso (0-9) e e lido como gate por outros produtos (ex:
+    setup_base_s3.py e setup_base.py do Setup 2 verificam
+    phase_completed >= N). Escrever aqui sobreporia o valor real do Setup 1
+    com um numero sem relacao, partindo esses gates nos outros produtos.
+    Semana 3 usa o seu proprio campo "week3", no mesmo padrao ja usado por
+    "week2" (Setup 2).
+    """
     try:
         config = load_config()
-        config["phase_completed"] = 3
         config["week3"] = {
             "completed": True,
             "completed_at": now_iso(),
         }
         save_config(config)
-        print("  [OK] config.json atualizado: phase_completed=3")
+        print("  [OK] config.json atualizado: week3.completed=true")
         return True
     except FileNotFoundError:
         print("  [AVISO] config.json nao encontrado. Nao foi possivel atualizar fase.")
@@ -130,13 +139,15 @@ def print_final_message(profile, lead_count):
     print(f"  Segmentos: {segments_str}")
     print(f"  Leads    : {lead_count} prospect(s) na base")
     print()
-    print("  O sistema de prospeccao automatizada esta ativo.")
+    print("  O sistema de prospeccao esta instalado e pronto.")
+    print("  A automacao diaria (8h) fica INATIVA ate ativares com /retomar-prospeccao —")
+    print("  so a partir dai passa a enviar mensagens reais sem supervisao.")
     print()
     print("  Comandos disponiveis:")
-    print("    /prospectar            — Iniciar nova rodada de busca")
+    print("    /prospectar            — Buscar, auditar e enviar o 1o contacto agora")
     print("    /leads                 — Ver leads coletados")
-    print("    /pausar-prospeccao     — Pausar automacao")
-    print("    /retomar-prospeccao    — Retomar automacao")
+    print("    /pausar-prospeccao     — Pausar a automacao diaria")
+    print("    /retomar-prospeccao    — ATIVAR a automacao diaria (envio real)")
     print()
     print("  O dashboard foi aberto no seu navegador.")
     print("  Se nao abriu, acesse:")
