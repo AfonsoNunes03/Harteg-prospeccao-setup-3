@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
-Etapa 5 — Dashboard de Prospeccao
-Gera o arquivo HTML do painel visual de campanha.
+Etapa 5 — Dashboard de Prospeção
+Gera o ficheiro HTML do painel visual de campanha.
 """
 
 import json
@@ -93,7 +93,7 @@ select.status-select{{background:var(--bg3);color:var(--text);border:1px solid v
 </style>
 </head>
 <body>
-<h1>Painel de Prospeccao — {agency_name}</h1>
+<h1>Painel de Prospeção — {agency_name}</h1>
 <p class="sub" id="subtitle">Atualizado em {updated}</p>
 
 <!-- Summary cards -->
@@ -108,7 +108,7 @@ select.status-select{{background:var(--bg3);color:var(--text);border:1px solid v
 
 <!-- Table -->
 <div id="loading">Carregando leads...</div>
-<div id="error-msg">Nao foi possivel carregar leads.json. Coloque o arquivo na mesma pasta do dashboard.</div>
+<div id="error-msg">Não foi possível carregar leads.json. Coloque o arquivo na mesma pasta do dashboard.</div>
 <table id="leads-table" style="display:none">
   <thead>
     <tr>
@@ -234,7 +234,7 @@ function renderLeads(leads) {{
 
 def load_real_leads():
     """Le os leads reais gravados em prospects.db pela Etapa 2 (Apify).
-    Devolve lista vazia se a base de dados ainda nao existir ou nao tiver leads
+    Devolve lista vazia se a base de dados ainda não existir ou não tiver leads
     — o dashboard nunca mostra leads inventados."""
     if not PROSPECTS_DB_PATH.exists():
         return []
@@ -285,20 +285,20 @@ def load_real_leads():
 def main():
     print()
     print("=" * 50)
-    print("  ZX Control — Semana 3: Prospeccao Automatizada")
+    print("  Harteg Prospeção Automatizada")
     print("=" * 50)
     print()
     print("  [█████░░░░░] Etapa 5 de 9")
     print()
-    print("  Etapa 5 — Dashboard de Prospeccao")
+    print("  Etapa 5 — Dashboard de Prospeção")
     print()
     print("  Vamos gerar o painel visual HTML da sua campanha.")
     print()
 
     # --- Carrega perfil ---
     profile = load_profile()
-    agency_name = profile.get("agency_name", "Agencia IA")
-    print(f"  Agencia: {agency_name}")
+    agency_name = profile.get("agency_name", "Agência IA")
+    print(f"  Agência: {agency_name}")
     print()
 
     # --- Garante diretorios ---
@@ -310,7 +310,7 @@ def main():
     if leads:
         print(f"  [OK] {len(leads)} lead(s) real(is) encontrado(s) em prospects.db.")
     else:
-        print("  [AVISO] Ainda nao ha leads em prospects.db (corre a Etapa 2 primeiro).")
+        print("  [AVISO] Ainda não ha leads em prospects.db (corre a Etapa 2 primeiro).")
         print("          O dashboard e gerado vazio e preenche-se sozinho depois.")
     print()
 
@@ -323,7 +323,7 @@ def main():
     print(f"  [OK] Dashboard salvo em:")
     print(f"       {DASHBOARD_HTML_PATH}")
 
-    # Salva copia no repositorio (templates/) — SEM leads embutidos, para nao
+    # Salva copia no repositorio (templates/) — SEM leads embutidos, para não
     # gravar dados reais de prospects (nomes, telefones) no git. A copia do
     # repo usa fetch('leads.json') em runtime, o operacional (~/.operacao-ia/)
     # e que tem os dados reais embutidos inline.
@@ -342,7 +342,7 @@ def main():
 
     # --- Resumo ---
     print("  Dashboard gerado com:")
-    print("    - Cards de resumo: Total, Quentes, Mornos, Frios, Em Sequencia, Responderam")
+    print("    - Cards de resumo: Total, Quentes, Mornos, Frios, Em Sequência, Responderam")
     print("    - Tabela com: Nome, Segmento, Telefone mascarado, Score, Temperatura,")
     print("      Potencial, Step (x/7), Status editavel")
     print("    - Status salvo em localStorage (sem backend)")
@@ -362,9 +362,9 @@ def main():
         f"Dashboard gerado para {agency_name} | {DASHBOARD_HTML_PATH}",
     )
 
-    print("  [OK] Etapa 5 concluida!")
+    print("  [OK] Etapa 5 concluída!")
     print()
-    print("  Proximo passo: Etapa 6 — Motor de Campanhas")
+    print("  Próximo passo: Etapa 6 — Motor de Campanhas")
     print("  Execute: python3 setup/setup_campaign_engine.py")
     print()
 

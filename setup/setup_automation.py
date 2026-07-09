@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
-Etapa 7 — Instalar automacao diaria cross-platform + 4 skills Claude Code.
-ZX Control Semana 3
+Etapa 7 — Instalar automação diária cross-platform + 4 skills Claude Code.
+Harteg Prospeção Automatizada
 """
 
 import shutil
@@ -26,7 +26,7 @@ from lib import (
 # ---------------------------------------------------------------------------
 
 def progress_bar():
-    print("\n[███████░░░] Etapa 7 de 9 — Automacao Diaria + Skills\n")
+    print("\n[███████░░░] Etapa 7 de 9 — Automação Diária + Skills\n")
 
 
 def section(title):
@@ -49,21 +49,21 @@ def run(cmd, shell=False, check=False):
 # ---------------------------------------------------------------------------
 
 def explain_automation():
-    section("O que a Automacao Diaria faz")
+    section("O que a Automação Diária faz")
     print("  Toda manha as 08:00 o sistema vai rodar automaticamente:")
     print()
     print("    1. Buscar novos leads no mercado (APIFY)")
     print("    2. Auditar o website de cada lead nova (Firecrawl + Playwright)")
     print("       e gerar copy 100% personalizada via IA (Groq) — nunca")
     print("       templates fixos nem estatisticas inventadas")
-    print("    3. Enviar o 1o contacto via WhatsApp ou Email (um unico toque")
+    print("    3. Enviar o 1o contacto via WhatsApp ou Email (um único toque")
     print("       por lead — follow-up fica manual, a partir do dashboard)")
     print("    4. Atualizar o dashboard com os resultados")
     print()
-    print("  Voce nao precisa fazer nada — so abrir o dashboard e ver as respostas.")
+    print("  Você não precisa fazer nada — so abrir o dashboard e ver as respostas.")
     print()
-    print("  Alem disso, o dashboard sera atualizado a cada 30 minutos")
-    print("  para que voce acompanhe o progresso em tempo real.\n")
+    print("  Além disso, o dashboard será atualizado a cada 30 minutos")
+    print("  para que você acompanhe o progresso em tempo real.\n")
 
 
 # ---------------------------------------------------------------------------
@@ -145,30 +145,30 @@ def _write_plist(plist_name, content):
 
 
 def _load_plist(label, plist_path):
-    # Descarregar se ja estava carregado (ignora erro)
+    # Descarregar se já estava carregado (ignora erro)
     run(["launchctl", "unload", str(plist_path)])
 
     rc, out, err = run(["launchctl", "load", str(plist_path)])
     if rc == 0:
         print(f"  launchctl load: OK ({label})")
     else:
-        print(f"  launchctl load: codigo {rc}")
+        print(f"  launchctl load: código {rc}")
         if err:
             print(f"  {err}")
 
 
 def setup_macos():
-    section("Automacao macOS — LaunchAgents")
+    section("Automação macOS — LaunchAgents")
 
     ensure_structure()
     LOGS_DIR.mkdir(parents=True, exist_ok=True)
 
-    # A automacao diaria ENVIA mensagens reais a leads reais sem supervisao.
+    # A automação diária ENVIA mensagens reais a leads reais sem supervisao.
     # O plist e sempre criado (fica pronto), mas so e carregado (ativado) se
     # o aluno confirmar explicitamente — nunca por defeito no primeiro setup.
-    print("  Criando LaunchAgent: prospeccao diaria (08:00)...")
+    print("  Criando LaunchAgent: prospeção diária (08:00)...")
     daily_path = _write_plist(DAILY_PLIST_NAME, _plist_daily())
-    print("  [nao ativado] Este agente ENVIA mensagens reais a leads reais.")
+    print("  [não ativado] Este agente ENVIA mensagens reais a leads reais.")
     print("  Fica pronto mas inativo ate confirmares com /retomar-prospeccao.")
 
     print()
@@ -182,7 +182,7 @@ def setup_macos():
 
 
 def _verify_macos():
-    print("  Verificando registro das automacoes...")
+    print("  Verificando registro das automações...")
     rc, out, err = run(["launchctl", "list"])
     active = [line.strip() for line in out.splitlines() if "operacao-ia" in line]
     if active:
@@ -203,17 +203,17 @@ def _verify_macos():
 # ---------------------------------------------------------------------------
 
 def setup_windows():
-    section("Automacao Windows — Agendador de Tarefas")
+    section("Automação Windows — Agendador de Tarefas")
 
     ensure_structure()
 
     script_path = str(SCRIPTS_DIR / "prospecting_engine.py")
     python_executable = sys.executable or shutil.which("python") or "python"
 
-    # A automacao diaria ENVIA mensagens reais a leads reais sem supervisao.
+    # A automação diária ENVIA mensagens reais a leads reais sem supervisao.
     # A tarefa e sempre criada (fica pronta), mas e desativada de imediato —
     # so e ativada se o aluno confirmar explicitamente com /retomar-prospeccao.
-    print("  Registrando tarefa: prospeccao diaria (08:00)...")
+    print("  Registrando tarefa: prospeção diária (08:00)...")
     cmd_daily = [
         "schtasks",
         "/create",
@@ -229,12 +229,12 @@ def setup_windows():
     ]
     rc, out, err = run(cmd_daily)
     if rc == 0:
-        print("  Tarefa diaria registrada: OK")
+        print("  Tarefa diária registada: OK")
         run(["schtasks", "/change", "/tn", "OperacaoIA-Prospecting-Daily", "/disable"])
-        print("  [nao ativada] Este agente ENVIA mensagens reais a leads reais.")
+        print("  [não ativada] Este agente ENVIA mensagens reais a leads reais.")
         print("  Fica pronta mas inativa ate confirmares com /retomar-prospeccao.")
     else:
-        print(f"  Erro ao registrar tarefa diaria (codigo {rc}): {err or out}")
+        print(f"  Erro ao registrar tarefa diária (código {rc}): {err or out}")
 
     print()
     print("  Registrando tarefa: dashboard refresh (a cada 30 min)...")
@@ -253,9 +253,9 @@ def setup_windows():
     ]
     rc, out, err = run(cmd_dash)
     if rc == 0:
-        print("  Tarefa dashboard registrada: OK")
+        print("  Tarefa dashboard registada: OK")
     else:
-        print(f"  Erro ao registrar tarefa dashboard (codigo {rc}): {err or out}")
+        print(f"  Erro ao registrar tarefa dashboard (código {rc}): {err or out}")
 
     print()
     _verify_windows()
@@ -265,16 +265,16 @@ def _verify_windows():
     print("  Verificando registro das tarefas...")
     rc, out, err = run(["schtasks", "/query", "/tn", "OperacaoIA-Prospecting-Daily"])
     if rc == 0:
-        print("  [registrada, inativa por desenho] OperacaoIA-Prospecting-Daily")
+        print("  [registada, inativa por desenho] OperacaoIA-Prospecting-Daily")
         print("  ativa com /retomar-prospeccao quando estiveres pronto.")
     else:
-        print("  [aviso] OperacaoIA-Prospecting-Daily nao encontrada.")
+        print("  [aviso] OperacaoIA-Prospecting-Daily não encontrada.")
 
     rc, out, err = run(["schtasks", "/query", "/tn", "OperacaoIA-Dashboard-Refresh"])
     if rc == 0:
-        print("  [registrado] OperacaoIA-Dashboard-Refresh")
+        print("  [registado] OperacaoIA-Dashboard-Refresh")
     else:
-        print("  [aviso] OperacaoIA-Dashboard-Refresh nao encontrada.")
+        print("  [aviso] OperacaoIA-Dashboard-Refresh não encontrada.")
     print()
 
 
@@ -308,13 +308,13 @@ def install_skills():
 
         if not src_dir.exists():
             missing.append(skill_name)
-            print(f"  [aviso] skills/{skill_name}/ nao encontrado — pulando.")
+            print(f"  [aviso] skills/{skill_name}/ não encontrado — pulando.")
             continue
 
         src_skill = src_dir / "SKILL.md"
         if not src_skill.exists():
             missing.append(skill_name)
-            print(f"  [aviso] skills/{skill_name}/SKILL.md nao encontrado — pulando.")
+            print(f"  [aviso] skills/{skill_name}/SKILL.md não encontrado — pulando.")
             continue
 
         dest_dir.mkdir(parents=True, exist_ok=True)
@@ -333,9 +333,9 @@ def install_skills():
 
     print("  Como usar as skills no Claude Code:")
     print("    /prospectar          — busca leads + audita + envia o 1o contacto agora")
-    print("    /leads               — abre dashboard de prospeccao")
-    print("    /pausar-prospeccao   — pausa a automacao diaria")
-    print("    /retomar-prospeccao  — ATIVA a automacao diaria (passa a enviar mensagens reais)")
+    print("    /leads               — abre dashboard de prospeção")
+    print("    /pausar-prospeccao   — pausa a automação diária")
+    print("    /retomar-prospeccao  — ATIVA a automação diária (passa a enviar mensagens reais)")
     print()
 
 
@@ -353,9 +353,9 @@ def main():
     elif PLATFORM == "Windows":
         setup_windows()
     else:
-        section("Automacao Linux")
+        section("Automação Linux")
         print("  Linux detectado. Configure um cron job manualmente:")
-        print("  (atencao: a linha --daily ENVIA mensagens reais a leads reais —")
+        print("  (atenção: a linha --daily ENVIA mensagens reais a leads reais —")
         print("  so a adiciones quando estiveres pronto para contactar a serio)")
         engine = str(SCRIPTS_DIR / "prospecting_engine.py")
         print(f"    0 8 * * * python3 {engine} --daily")
@@ -366,10 +366,10 @@ def main():
 
     mark_checkpoint("step_7_automation", "done", f"platform={PLATFORM}")
 
-    print("[OK] Etapa 7 concluida — Automacao diaria + skills instaladas!")
-    print("  A automacao diaria ficou pronta mas INATIVA (nao envia nada ainda).")
+    print("[OK] Etapa 7 concluída — Automação diária + skills instaladas!")
+    print("  A automação diária ficou pronta mas INATIVA (não envia nada ainda).")
     print("  Usa /retomar-prospeccao quando estiveres pronto para ativar o envio real.\n")
-    print("  Proxima etapa: setup (Etapa 8)")
+    print("  Próxima etapa: setup (Etapa 8)")
     print("  Configurar dashboard e painel de acompanhamento.\n")
 
 

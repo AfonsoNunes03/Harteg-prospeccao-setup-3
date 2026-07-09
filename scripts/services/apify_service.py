@@ -2,11 +2,11 @@
 """
 apify_service.py — Cliente isolado para a API da Apify.
 
-Responsabilidade unica: falar com a Apify (validar token, correr Actors,
-esperar resultados, buscar itens do dataset). Nao sabe nada sobre prospects.db,
-scoring ou o resto do dominio de prospecao — isso fica em apify_scraper.py.
+Responsabilidade única: falar com a Apify (validar token, correr Actors,
+esperar resultados, buscar itens do dataset). Não sabe nada sobre prospects.db,
+scoring ou o resto do domínio de prospecao — isso fica em apify_scraper.py.
 
-O token nunca e passado como argumento fixo no codigo: vem sempre de
+O token nunca e passado como argumento fixo no código: vem sempre de
 APIFY_API_TOKEN no .env do projeto (ver lib.get_env / lib.save_env_var).
 """
 
@@ -27,7 +27,7 @@ POLL_TIMEOUT = 300
 
 
 class ApifyError(RuntimeError):
-    """Erro generico de comunicacao com a Apify."""
+    """Erro genérico de comunicação com a Apify."""
 
 
 def get_token():
@@ -48,7 +48,7 @@ def _http_json(method, url, body=None, token=None):
         body_text = exc.read().decode("utf-8", errors="replace")
         raise ApifyError(f"HTTP {exc.code} em {url}: {body_text[:300]}") from exc
     except urllib.error.URLError as exc:
-        raise ApifyError(f"Erro de conexao em {url}: {exc.reason}") from exc
+        raise ApifyError(f"Erro de conexão em {url}: {exc.reason}") from exc
 
 
 def validate_token(token=None):
@@ -74,7 +74,7 @@ def start_run(query, limit, actor_id=GOOGLE_MAPS_ACTOR_ID, token=None, country_c
     result = _http_json("POST", f"{APIFY_BASE_URL}/acts/{actor_id}/runs", body=payload, token=token)
     run_id = result.get("data", {}).get("id")
     if not run_id:
-        raise ApifyError(f"Run ID nao encontrado na resposta: {result}")
+        raise ApifyError(f"Run ID não encontrado na resposta: {result}")
     return run_id
 
 
@@ -89,7 +89,7 @@ def wait_for_run(run_id, token=None, poll_timeout=POLL_TIMEOUT):
         if status in ("FAILED", "ABORTED", "TIMED-OUT"):
             raise ApifyError(f"Run {run_id} terminou com status: {status}")
         time.sleep(POLL_INTERVAL)
-    raise ApifyError(f"Run {run_id} nao terminou em {poll_timeout}s")
+    raise ApifyError(f"Run {run_id} não terminou em {poll_timeout}s")
 
 
 def fetch_dataset_items(dataset_id, token=None):
@@ -103,7 +103,7 @@ def fetch_dataset_items(dataset_id, token=None):
 
 def search_google_maps(query, limit=20, token=None, country_code="pt", language="pt-PT"):
     """Fluxo completo: inicia o Actor de Google Maps, espera e devolve os itens
-    em bruto (dicts tal como a Apify devolve — sem scoring/normalizacao, isso
+    em bruto (dicts tal como a Apify devolve — sem scoring/normalização, isso
     e responsabilidade de quem chama, ex: apify_scraper.py)."""
     run_id = start_run(query, limit, token=token, country_code=country_code, language=language)
     dataset_id = wait_for_run(run_id, token=token)

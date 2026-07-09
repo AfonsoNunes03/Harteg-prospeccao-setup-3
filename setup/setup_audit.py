@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
-Etapa 8 — Auditoria Tecnica do Sistema de Prospeccao
-ZX Control Semana 3
+Etapa 8 — Auditoria Técnica do Sistema de Prospeção
+Harteg Prospeção Automatizada
 """
 
 import json
@@ -40,7 +40,7 @@ from services import firecrawl_service, groq_service, playwright_service
 
 PROGRESS_BAR = "[########. ] Etapa 8 de 9"
 
-# apify/firecrawl/groq nao ficam em config.json — ficam em ~/.operacao-ia/.env
+# apify/firecrawl/groq não ficam em config.json — ficam em ~/.operacao-ia/.env
 # (ver lib.get_env). evolution/email ficam aninhados em config.json.
 REQUIRED_CONFIG_KEYS = [
     "platform",
@@ -85,11 +85,11 @@ def _http_get(url, headers=None, timeout=8):
 def check_config():
     """1. Config completo (config.json + .env)"""
     if not CONFIG_PATH.exists():
-        return False, "config.json nao encontrado", None
+        return False, "config.json não encontrado", None
     try:
         cfg = json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
     except Exception as e:
-        return False, f"JSON invalido: {e}", None
+        return False, f"JSON inválido: {e}", None
 
     missing = [k for k in REQUIRED_CONFIG_KEYS if not cfg.get(k)]
 
@@ -113,7 +113,7 @@ def check_config():
 def check_profile():
     """2. Profile completo"""
     if not PROSPECTING_PROFILE_PATH.exists():
-        return False, "prospecting_profile.json nao encontrado", None
+        return False, "prospecting_profile.json não encontrado", None
     try:
         profile = json.loads(PROSPECTING_PROFILE_PATH.read_text(encoding="utf-8"))
         missing = [k for k in REQUIRED_PROFILE_KEYS if not profile.get(k)]
@@ -121,44 +121,44 @@ def check_profile():
             return False, f"Chaves ausentes: {', '.join(missing)}", None
         return True, "Perfil completo", profile
     except Exception as e:
-        return False, f"JSON invalido: {e}", None
+        return False, f"JSON inválido: {e}", None
 
 
 def check_apify(config):
-    """3. APIFY conexao"""
+    """3. APIFY conexão"""
     token = get_env("APIFY_API_TOKEN")
     if not token:
-        return False, "APIFY_API_TOKEN nao configurado em ~/.operacao-ia/.env"
+        return False, "APIFY_API_TOKEN não configurado em ~/.operacao-ia/.env"
     url = f"https://api.apify.com/v2/acts?token={token}"
     status, _ = _http_get(url)
     if status == 200:
         return True, f"HTTP {status} OK"
-    return False, f"HTTP {status} — token invalido ou sem conexao"
+    return False, f"HTTP {status} — token inválido ou sem conexão"
 
 
 def check_firecrawl():
-    """4. Firecrawl conexao (auditoria de websites)"""
+    """4. Firecrawl conexão (auditoria de websites)"""
     if not get_env("FIRECRAWL_API_KEY"):
-        return False, "FIRECRAWL_API_KEY nao configurado em ~/.operacao-ia/.env"
+        return False, "FIRECRAWL_API_KEY não configurado em ~/.operacao-ia/.env"
     if firecrawl_service.validate_key():
-        return True, "Chave Firecrawl valida"
-    return False, "Chave Firecrawl invalida ou sem conexao"
+        return True, "Chave Firecrawl válida"
+    return False, "Chave Firecrawl inválida ou sem conexão"
 
 
 def check_groq():
-    """5. Groq conexao (copy personalizada por IA)"""
+    """5. Groq conexão (copy personalizada por IA)"""
     if not get_env("GROQ_API_KEY"):
-        return False, "GROQ_API_KEY nao configurado em ~/.operacao-ia/.env"
+        return False, "GROQ_API_KEY não configurado em ~/.operacao-ia/.env"
     if groq_service.validate_key():
-        return True, "Chave Groq valida"
-    return False, "Chave Groq invalida ou sem conexao"
+        return True, "Chave Groq válida"
+    return False, "Chave Groq inválida ou sem conexão"
 
 
 def check_playwright():
-    """6. Playwright instalado (auditoria visual/tecnica)"""
+    """6. Playwright instalado (auditoria visual/técnica)"""
     if playwright_service.is_installed():
         return True, "Playwright + browsers instalados"
-    return False, "Playwright nao instalado — ver Etapa 2"
+    return False, "Playwright não instalado — ver Etapa 2"
 
 
 def check_whatsapp(config):
@@ -167,7 +167,7 @@ def check_whatsapp(config):
     url = (evolution.get("base_url") or "").rstrip("/")
     key = evolution.get("api_key", "")
     if not url or not key:
-        return False, "evolution.base_url ou evolution.api_key nao configurados"
+        return False, "evolution.base_url ou evolution.api_key não configurados"
     endpoint = f"{url}/instance/fetchInstances"
     status, _ = _http_get(endpoint, headers={"apikey": key})
     if status == 200:
@@ -179,7 +179,7 @@ def check_email(config):
     """8. Email ativo"""
     key = config.get("email", {}).get("api_key", "")
     if not key:
-        return False, "email.api_key (Resend) nao configurado"
+        return False, "email.api_key (Resend) não configurado"
     status, body = _http_get(
         "https://api.resend.com/domains",
         headers={"Authorization": f"Bearer {key}"},
@@ -194,25 +194,25 @@ def check_email(config):
         except Exception:
             parsed = {}
         if parsed.get("name") == "restricted_api_key":
-            return True, f"HTTP {status} restricted_api_key — chave valida (so permissao de envio)"
-    return False, f"HTTP {status} — chave Resend invalida ou sem conexao"
+            return True, f"HTTP {status} restricted_api_key — chave válida (so permissão de envio)"
+    return False, f"HTTP {status} — chave Resend inválida ou sem conexão"
 
 
 def check_rate_limiter():
     """9. Rate limiter"""
     if not RATE_LIMITS_PATH.exists():
-        return False, "rate_limits.json nao encontrado"
+        return False, "rate_limits.json não encontrado"
     try:
         data = json.loads(RATE_LIMITS_PATH.read_text(encoding="utf-8"))
         return True, f"JSON valido ({len(data)} entradas)"
     except Exception as e:
-        return False, f"JSON invalido: {e}"
+        return False, f"JSON inválido: {e}"
 
 
 def check_templates():
     """10. Copy personalizada por lead (Groq)"""
     if not PROSPECTING_TEMPLATES_DIR.exists():
-        return False, "Diretorio de templates nao existe"
+        return False, "Diretorio de templates não existe"
     templates = list(PROSPECTING_TEMPLATES_DIR.glob("*.json"))
     if not templates:
         return False, "Nenhuma copy gerada ainda em prospecting/templates/"
@@ -234,7 +234,7 @@ def check_dashboard_html():
     if DASHBOARD_HTML_PATH.exists():
         size = DASHBOARD_HTML_PATH.stat().st_size
         return True, f"Existe ({size} bytes)"
-    return False, "prospecting-dashboard.html nao encontrado"
+    return False, "prospecting-dashboard.html não encontrado"
 
 
 def check_scripts():
@@ -246,8 +246,8 @@ def check_scripts():
 
 
 def check_automation():
-    """13. Automacao agendada instalada (o disparo diario fica INATIVO por
-    desenho ate ser confirmado com /retomar-prospeccao — isso nao e falha)"""
+    """13. Automação agendada instalada (o disparo diário fica INATIVO por
+    desenho ate ser confirmado com /retomar-prospeccao — isso não e falha)"""
     if PLATFORM == "Darwin":
         launch_dir = Path.home() / "Library" / "LaunchAgents"
         daily = launch_dir / "com.operacao-ia.prospecting-daily.plist"
@@ -259,7 +259,7 @@ def check_automation():
         result = subprocess.run(["launchctl", "list"], capture_output=True, text=True)
         active_daily = "prospecting-daily" in result.stdout
         state = "ATIVO (envia mensagens reais)" if active_daily else "instalado, inativo (usa /retomar-prospeccao para ativar)"
-        return True, f"Plists presentes | disparo diario: {state}"
+        return True, f"Plists presentes | disparo diário: {state}"
     elif PLATFORM == "Windows":
         import subprocess
         result = subprocess.run(
@@ -267,33 +267,33 @@ def check_automation():
             capture_output=True, text=True
         )
         if result.returncode != 0:
-            return False, "Tarefa OperacaoIA-Prospecting-Daily nao encontrada (schtasks)"
+            return False, "Tarefa OperacaoIA-Prospecting-Daily não encontrada (schtasks)"
         active = "Desativada" not in result.stdout and "Disabled" not in result.stdout
         state = "ATIVA (envia mensagens reais)" if active else "instalada, inativa (usa /retomar-prospeccao para ativar)"
-        return True, f"Tarefa presente | disparo diario: {state}"
+        return True, f"Tarefa presente | disparo diário: {state}"
     else:
         cron_marker = BASE_DIR / "config" / ".cron_installed"
         if cron_marker.exists():
             return True, "Cron marker encontrado"
-        return False, "Automacao nao configurada (Linux/outro) — ver instrucoes da Etapa 7"
+        return False, "Automação não configurada (Linux/outro) — ver instruções da Etapa 7"
 
 
 def check_leads_json():
     """14. Leads.json"""
     if not LEADS_JSON_PATH.exists():
-        return False, "leads.json nao encontrado"
+        return False, "leads.json não encontrado"
     try:
         data = json.loads(LEADS_JSON_PATH.read_text(encoding="utf-8"))
         count = len(data) if isinstance(data, list) else "N/A"
         return True, f"JSON valido ({count} leads)"
     except Exception as e:
-        return False, f"JSON invalido: {e}"
+        return False, f"JSON inválido: {e}"
 
 
 def check_sqlite():
     """15. SQLite DB"""
     if not PROSPECTS_DB_PATH.exists():
-        return False, "prospects.db nao encontrado"
+        return False, "prospects.db não encontrado"
     try:
         conn = sqlite3.connect(str(PROSPECTS_DB_PATH))
         cursor = conn.cursor()
@@ -302,7 +302,7 @@ def check_sqlite():
         conn.close()
         if row:
             return True, "prospects.db existe e tem tabela 'prospects'"
-        return False, "prospects.db existe mas nao tem tabela 'prospects'"
+        return False, "prospects.db existe mas não tem tabela 'prospects'"
     except Exception as e:
         return False, f"Erro ao abrir DB: {e}"
 
@@ -310,20 +310,20 @@ def check_sqlite():
 def check_checkpoints():
     """16. Checkpoints anteriores"""
     if not CHECKPOINT_PATH.exists():
-        return False, "week3_checkpoint.json nao encontrado"
+        return False, "week3_checkpoint.json não encontrado"
     try:
         data = json.loads(CHECKPOINT_PATH.read_text(encoding="utf-8"))
         steps = data.get("steps", {})
         done = [k for k, v in steps.items() if v.get("status") == "done"]
         # Checkpoints gravados com nome completo (ex: step_1_profile, step_2_apify)
-        # usa prefix matching para tolerar variacao de sufixo
+        # usa prefix matching para tolerar variação de sufixo
         expected_prefixes = [f"step_{i}_" for i in range(1, 8)]
         missing = [p for p in expected_prefixes if not any(d.startswith(p) for d in done)]
         if not missing:
-            return True, f"{len(done)} etapas marcadas como concluidas"
-        return False, f"Etapas nao marcadas: {', '.join(missing)}"
+            return True, f"{len(done)} etapas marcadas como concluídas"
+        return False, f"Etapas não marcadas: {', '.join(missing)}"
     except Exception as e:
-        return False, f"JSON invalido: {e}"
+        return False, f"JSON inválido: {e}"
 
 
 # ---------------------------------------------------------------------------
@@ -364,9 +364,9 @@ def fix_structure():
 def main():
     print()
     print("=" * 60)
-    print("  ZX CONTROL — SEMANA 3")
+    print("  HARTEG PROSPEÇÃO AUTOMATIZADA")
     print(f"  {PROGRESS_BAR}")
-    print("  Auditoria Tecnica do Sistema")
+    print("  Auditoria Técnica do Sistema")
     print("=" * 60)
     print()
 
@@ -396,7 +396,7 @@ def main():
         print(f"       {status}: {detail}")
         return ok
 
-    print("Executando 16 verificacoes...\n")
+    print("Executando 16 verificações...\n")
 
     # 1
     r1 = run_check("Config completo", check_config)
@@ -409,13 +409,13 @@ def main():
     run_check("Profile completo", check_profile)
 
     # 3
-    run_check("APIFY conexao", check_apify, config)
+    run_check("APIFY conexão", check_apify, config)
 
     # 4
-    run_check("Firecrawl conexao", check_firecrawl)
+    run_check("Firecrawl conexão", check_firecrawl)
 
     # 5
-    run_check("Groq conexao", check_groq)
+    run_check("Groq conexão", check_groq)
 
     # 6
     run_check("Playwright instalado", check_playwright)
@@ -453,7 +453,7 @@ def main():
         print(f"       [CORRIGIDO] Estrutura recriada (scripts devem ser copiados manualmente)")
 
     # 13
-    run_check("Automacao agendada", check_automation)
+    run_check("Automação agendada", check_automation)
 
     # 14
     ok11 = run_check("Leads.json", check_leads_json)
@@ -483,14 +483,14 @@ def main():
 
     if fixes:
         print()
-        print("  Correcoes aplicadas:")
+        print("  Correções aplicadas:")
         for f in fixes:
             print(f"    - {f}")
 
     failed = [(label, detail) for label, ok, detail in checks if not ok]
     if failed:
         print()
-        print("  Itens que requerem acao manual:")
+        print("  Itens que requerem ação manual:")
         for label, detail in failed:
             print(f"    [XX] {label}: {detail}")
 
@@ -499,11 +499,11 @@ def main():
     mark_checkpoint("step_8_audit", "done", f"{passed}/{total} checks passaram")
 
     if passed == total:
-        print("  Auditoria concluida sem erros. Prossiga para Etapa 9.")
+        print("  Auditoria concluída sem erros. Prossiga para Etapa 9.")
     elif passed >= 13:
-        print("  Auditoria concluida com avisos. Verifique os itens acima antes de continuar.")
+        print("  Auditoria concluída com avisos. Verifique os itens acima antes de continuar.")
     else:
-        print("  ATENCAO: Multiplas falhas detectadas. Corrija os erros antes de continuar.")
+        print("  ATENÇÃO: Multiplas falhas detectadas. Corrija os erros antes de continuar.")
 
     print()
 

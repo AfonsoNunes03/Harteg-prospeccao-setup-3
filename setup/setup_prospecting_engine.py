@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
 """
 Etapa 2 — Motor de Prospecao e Auditoria Inicial (Apify + Firecrawl + Playwright)
-Harteg Operacao Robusta — Setup 3
+Harteg Operação Robusta — Setup 3
 
 Pipeline preparado nesta etapa:
     Apify        -> encontra leads (Google Maps / listagens publicas)
     Firecrawl    -> analisa o conteudo dos websites encontrados
     Playwright   -> testa visual/tecnicamente os websites (screenshots, sinais)
-    (IA + dashboard fazem o diagnostico/copy/score nas etapas seguintes)
+    (IA + dashboard fazem o diagnóstico/copy/score nas etapas seguintes)
 
-Nesta fase NAO se dispara nenhuma mensagem para leads/clientes — so recolha,
-analise e auditoria, sempre com aprovacao humana antes de qualquer contacto.
+Nesta fase NÃO se dispara nenhuma mensagem para leads/clientes — so recolha,
+analise e auditoria, sempre com aprovação humana antes de qualquer contacto.
 """
 
 import getpass
@@ -35,7 +35,7 @@ from lib import (
 from services import apify_service, firecrawl_service, playwright_service
 
 TEST_LEADS_LIMIT = 10
-MAX_AUDITS_IN_TEST = 2  # quantas leads (com website) sao auditadas no teste inicial
+MAX_AUDITS_IN_TEST = 2  # quantas leads (com website) são auditadas no teste inicial
 
 
 # ---------------------------------------------------------------------------
@@ -64,12 +64,12 @@ def ask_yn(prompt, default="s"):
 
 def setup_apify_token():
     print("O Apify e o robo que procura leads (empresas locais) no Google Maps")
-    print("e listagens publicas — nome, telefone, email, website, avaliacoes.")
+    print("e listagens publicas — nome, telefone, email, website, avaliações.")
     print()
 
     existing = get_env("APIFY_API_TOKEN")
     if existing:
-        print(f"  Token Apify ja configurado (***{existing[-4:]})")
+        print(f"  Token Apify já configurado (***{existing[-4:]})")
         if ask_yn("  Manter o token atual?"):
             return existing
     else:
@@ -84,13 +84,13 @@ def setup_apify_token():
     while not token:
         token = getpass.getpass("  Cola o teu Apify API Token (oculto): ").strip()
         if not token:
-            print("  O token nao pode ser vazio.")
+            print("  O token não pode ser vazio.")
             continue
         print("  A validar token...")
         if apify_service.validate_token(token):
             print("  ✅ Token valido!")
         else:
-            print("  ❌ Token invalido ou sem ligacao. Verifica e tenta de novo.")
+            print("  ❌ Token inválido ou sem ligação. Verifica e tenta de novo.")
             token = ""
 
     save_env_var("APIFY_API_TOKEN", token)
@@ -105,13 +105,13 @@ def setup_apify_token():
 def setup_firecrawl_key():
     print()
     print("O Firecrawl analisa o conteudo dos websites encontrados pelo Apify —")
-    print("transforma a pagina em texto limpo e identifica servicos, CTAs,")
+    print("transforma a página em texto limpo e identifica serviços, CTAs,")
     print("problemas de copy e oportunidades de melhoria.")
     print()
 
     existing = get_env("FIRECRAWL_API_KEY")
     if existing:
-        print(f"  Chave Firecrawl ja configurada (***{existing[-4:]})")
+        print(f"  Chave Firecrawl já configurada (***{existing[-4:]})")
         if ask_yn("  Manter a chave atual?"):
             return existing
     else:
@@ -125,13 +125,13 @@ def setup_firecrawl_key():
     while not key:
         key = getpass.getpass("  Cola a tua Firecrawl API Key (oculto): ").strip()
         if not key:
-            print("  A chave nao pode ser vazia.")
+            print("  A chave não pode ser vazia.")
             continue
         print("  A validar chave...")
         if firecrawl_service.validate_key(key):
-            print("  ✅ Chave valida!")
+            print("  ✅ Chave válida!")
         else:
-            print("  ❌ Chave invalida ou sem ligacao. Verifica e tenta de novo.")
+            print("  ❌ Chave inválida ou sem ligação. Verifica e tenta de novo.")
             key = ""
 
     save_env_var("FIRECRAWL_API_KEY", key)
@@ -147,17 +147,17 @@ def setup_playwright():
     print()
     print("O Playwright abre os websites das leads num navegador real para")
     print("testar visual e tecnicamente: screenshots desktop/mobile, botoes")
-    print("de contacto, WhatsApp, formularios e erros basicos.")
+    print("de contacto, WhatsApp, formulários e erros basicos.")
     print()
 
     if playwright_service.is_installed():
-        print("  ✅ Playwright e o browser Chromium ja estao instalados.")
+        print("  ✅ Playwright e o browser Chromium já estão instalados.")
         return True
 
     print("  ⚠️  O Playwright precisa de descarregar um browser (Chromium,")
     print("     ~150-300MB). Isto pode demorar alguns minutos.")
     if not ask_yn("  Instalar agora?"):
-        print("  Instalacao adiada — a auditoria visual fica pendente.")
+        print("  Instalação adiada — a auditoria visual fica pendente.")
         return False
 
     print("  A instalar o pacote playwright...")
@@ -181,12 +181,12 @@ def setup_playwright():
 
 
 # ---------------------------------------------------------------------------
-# 4. Instalar servicos no ~/.operacao-ia/scripts/ (para a automacao diaria)
+# 4. Instalar serviços no ~/.operacao-ia/scripts/ (para a automação diária)
 # ---------------------------------------------------------------------------
 
 def install_services():
     """Copia apify_scraper.py, lib.py e a pasta services/ para
-    ~/.operacao-ia/scripts/, de onde a automacao diaria (Etapa 7) vai correr."""
+    ~/.operacao-ia/scripts/, de onde a automação diária (Etapa 7) vai correr."""
     SCRIPTS_DIR.mkdir(parents=True, exist_ok=True)
 
     for name in ("apify_scraper.py", "lib.py"):
@@ -199,7 +199,7 @@ def install_services():
     if services_src.exists():
         shutil.copytree(services_src, services_dest, dirs_exist_ok=True)
 
-    print(f"  ✅ Scripts e servicos instalados em {SCRIPTS_DIR}")
+    print(f"  ✅ Scripts e serviços instalados em {SCRIPTS_DIR}")
 
 
 # ---------------------------------------------------------------------------
@@ -235,7 +235,7 @@ def run_first_test(playwright_ready):
         print("  Nenhum lead encontrado nesta consulta de teste.")
         return []
 
-    # Reaproveita o scoring/normalizacao ja existente em apify_scraper.py
+    # Reaproveita o scoring/normalização já existente em apify_scraper.py
     import apify_scraper as scraper
     conn = scraper.init_db(scraper.PROSPECTS_DB_PATH)
     saved_leads = []
@@ -263,7 +263,7 @@ def run_first_test(playwright_ready):
         website = lead["website"]
         print(f"\n  A analisar \"{lead['business_name']}\" ({website})...")
 
-        firecrawl_result = {"erro": "FIRECRAWL_API_KEY nao configurada"}
+        firecrawl_result = {"erro": "FIRECRAWL_API_KEY não configurada"}
         if get_env("FIRECRAWL_API_KEY"):
             try:
                 firecrawl_result = firecrawl_service.analyze_website(website)
@@ -272,11 +272,11 @@ def run_first_test(playwright_ready):
                 firecrawl_result = {"erro": str(exc)}
                 print(f"    ⚠️  Firecrawl falhou: {exc}")
 
-        playwright_result = {"erro": "Playwright nao instalado"}
+        playwright_result = {"erro": "Playwright não instalado"}
         if playwright_ready:
             try:
                 playwright_result = playwright_service.audit_website(website, lead_key=lead["business_name"])
-                print("    ✅ Playwright: auditoria visual concluida")
+                print("    ✅ Playwright: auditoria visual concluída")
             except Exception as exc:
                 playwright_result = {"erro": str(exc)}
                 print(f"    ⚠️  Playwright falhou: {exc}")
@@ -291,7 +291,7 @@ def run_first_test(playwright_ready):
         })
 
     enriched_path.write_text(json.dumps(enriched, ensure_ascii=False, indent=2), encoding="utf-8")
-    print(f"\n  ✅ Diagnostico de {len(enriched)} lead(s) guardado em {enriched_path}")
+    print(f"\n  ✅ Diagnóstico de {len(enriched)} lead(s) guardado em {enriched_path}")
     print("  (o Dashboard da Etapa 5 vai consumir este ficheiro)")
 
     return saved_leads
@@ -309,7 +309,7 @@ def main():
     print("  1. Conta Apify + API Token")
     print("  2. Conta Firecrawl + API Key")
     print("  3. Instalar/configurar Playwright")
-    print("  4. Instalar servicos (Apify, Firecrawl, Playwright)")
+    print("  4. Instalar serviços (Apify, Firecrawl, Playwright)")
     print("  5. Primeiro teste com leads reais + auditoria inicial")
     print()
 
@@ -327,8 +327,8 @@ def main():
         f"Apify+Firecrawl+Playwright configurados; {len(leads)} leads no teste",
     )
 
-    print("\n[OK] Etapa 2 concluida — motor de prospecao e auditoria pronto!\n")
-    print("  Proximo passo: Etapa 3 — Canais de Disparo (WhatsApp + Email)")
+    print("\n[OK] Etapa 2 concluída — motor de prospecao e auditoria pronto!\n")
+    print("  Próximo passo: Etapa 3 — Canais de Disparo (WhatsApp + Email)")
     print("  Execute: python3 setup/setup_channels.py\n")
 
 

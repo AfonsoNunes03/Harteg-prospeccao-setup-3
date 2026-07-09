@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-rate_limiter.py — Controle de limite diario de envios (WhatsApp e Email).
+rate_limiter.py — Controle de limite diário de envios (WhatsApp e Email).
 
 Uso como modulo:
     from rate_limiter import can_send, record_send, get_delay, get_status
@@ -24,7 +24,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 from lib import RATE_LIMITS_PATH, ensure_structure
 
 # ---------------------------------------------------------------------------
-# Configuracao de limites padrao
+# Configuração de limites padrao
 # ---------------------------------------------------------------------------
 
 DEFAULT_LIMITS = {
@@ -44,7 +44,7 @@ LOCK_TIMEOUT = 10  # segundos antes de forcadamente remover o lock
 
 
 # ---------------------------------------------------------------------------
-# Lock simples baseado em arquivo (sem dependencias externas)
+# Lock simples baseado em arquivo (sem dependências externas)
 # ---------------------------------------------------------------------------
 
 class FileLock:
@@ -58,7 +58,7 @@ class FileLock:
         deadline = time.time() + timeout
         while time.time() < deadline:
             try:
-                # O-EXCL garante criacao atomica (falha se ja existe)
+                # O-EXCL garante criação atomica (falha se já existe)
                 fd = os.open(str(self.lock_path), os.O_CREAT | os.O_EXCL | os.O_WRONLY)
                 os.write(fd, str(os.getpid()).encode())
                 os.close(fd)
@@ -85,7 +85,7 @@ class FileLock:
 
     def __enter__(self):
         if not self.acquire():
-            raise RuntimeError(f"Nao foi possivel adquirir lock: {self.lock_path}")
+            raise RuntimeError(f"Não foi possível adquirir lock: {self.lock_path}")
         return self
 
     def __exit__(self, *_):
@@ -129,13 +129,13 @@ def _default_state() -> dict:
 
 
 # ---------------------------------------------------------------------------
-# API publica
+# API pública
 # ---------------------------------------------------------------------------
 
 def reset_if_new_day():
     """
-    Verifica se a data mudou e, em caso positivo, zera os contadores diarios.
-    Operacao thread-safe via FileLock.
+    Verifica se a data mudou e, em caso positivo, zera os contadores diários.
+    Operação thread-safe via FileLock.
     """
     today = date.today().isoformat()
     with FileLock(LOCK_PATH):
@@ -153,13 +153,13 @@ def reset_if_new_day():
 
 def can_send(channel: str) -> bool:
     """
-    Verifica se ainda e possivel enviar mensagem pelo canal informado hoje.
+    Verifica se ainda e possível enviar mensagem pelo canal informado hoje.
 
     Args:
         channel: "whatsapp" ou "email"
 
     Returns:
-        True se abaixo do limite diario, False caso contrario.
+        True se abaixo do limite diário, False caso contrário.
     """
     channel = channel.lower()
     reset_if_new_day()
@@ -167,7 +167,7 @@ def can_send(channel: str) -> bool:
         state = _load_state()
         ch = state.get("channels", {}).get(channel)
         if ch is None:
-            # Canal desconhecido: permite por seguranca mas registra aviso
+            # Canal desconhecido: permite por segurança mas registra aviso
             return True
         return ch["sent_today"] < ch["limit"]
 
@@ -190,7 +190,7 @@ def record_send(channel: str):
                 "sent_today": 0,
                 "date": today,
             }
-        # Reseta se mudou de dia (protecao extra sem depender de reset_if_new_day)
+        # Reseta se mudou de dia (proteção extra sem depender de reset_if_new_day)
         if channels[channel].get("date") != today:
             channels[channel]["sent_today"] = 0
             channels[channel]["date"] = today
@@ -274,7 +274,7 @@ def _print_status():
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Rate Limiter — controle de envios diarios")
+    parser = argparse.ArgumentParser(description="Rate Limiter — controle de envios diários")
     parser.add_argument("--status",         action="store_true", help="Exibe status atual")
     parser.add_argument("--can-send",       metavar="CANAL",     help="Verifica se pode enviar (whatsapp|email)")
     parser.add_argument("--record-send",    metavar="CANAL",     help="Registra um envio (whatsapp|email)")
@@ -287,12 +287,12 @@ def main():
 
     elif args.can_send:
         result = can_send(args.can_send)
-        print("SIM" if result else "NAO")
+        print("SIM" if result else "NÃO")
         sys.exit(0 if result else 1)
 
     elif args.record_send:
         record_send(args.record_send)
-        print(f"Envio registrado para canal: {args.record_send}")
+        print(f"Envio registado para canal: {args.record_send}")
 
     elif args.get_delay:
         delay = get_delay(args.get_delay)

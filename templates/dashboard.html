@@ -32,8 +32,8 @@ select.status-select{background:var(--bg3);color:var(--text);border:1px solid va
 </style>
 </head>
 <body>
-<h1>Painel de Prospeccao — Harteg</h1>
-<p class="sub" id="subtitle">Atualizado em 09/07/2026 16:18</p>
+<h1>Painel de Prospeção — Harteg</h1>
+<p class="sub" id="subtitle">Atualizado em 09/07/2026 20:21</p>
 
 <!-- Summary cards -->
 <div class="cards" id="summary-cards">
@@ -41,13 +41,13 @@ select.status-select{background:var(--bg3);color:var(--text);border:1px solid va
   <div class="card green"><div class="clabel">Quentes</div><div class="cval" id="c-quente">-</div></div>
   <div class="card yellow"><div class="clabel">Mornos</div><div class="cval" id="c-morno">-</div></div>
   <div class="card"><div class="clabel">Frios</div><div class="cval" id="c-frio">-</div></div>
-  <div class="card"><div class="clabel">Em Sequencia</div><div class="cval" id="c-seq">-</div></div>
+  <div class="card"><div class="clabel">Contactados</div><div class="cval" id="c-seq">-</div></div>
   <div class="card green"><div class="clabel">Responderam</div><div class="cval" id="c-resp">-</div></div>
 </div>
 
 <!-- Table -->
 <div id="loading">Carregando leads...</div>
-<div id="error-msg">Nao foi possivel carregar leads.json. Coloque o arquivo na mesma pasta do dashboard.</div>
+<div id="error-msg">Nao foi possível carregar leads.json. Coloque o arquivo na mesma pasta do dashboard.</div>
 <table id="leads-table" style="display:none">
   <thead>
     <tr>
@@ -59,7 +59,7 @@ select.status-select{background:var(--bg3);color:var(--text);border:1px solid va
       <th>Score</th>
       <th>Temperatura</th>
       <th>Potencial</th>
-      <th>Step</th>
+      <th>Contacto</th>
       <th>Status</th>
     </tr>
   </thead>
@@ -69,7 +69,7 @@ select.status-select{background:var(--bg3);color:var(--text);border:1px solid va
 <script>
 // Status persisted in localStorage
 const STATUS_KEY = 'prospecting_status';
-const STATUS_OPTIONS = ['Novo','Em Sequencia','Respondeu','Sem Interesse','Convertido'];
+const STATUS_OPTIONS = ['Novo','Contactado','Respondeu','Sem Interesse','Convertido'];
 
 function loadStatuses() {
   try { return JSON.parse(localStorage.getItem(STATUS_KEY) || '{}'); }
@@ -119,11 +119,10 @@ function renderLeads(leads) {
   sorted.forEach((lead, idx) => {
     const id = lead.id || lead.phone || idx;
     const currentStatus = statuses[id] || lead.status || 'Novo';
-    if (currentStatus === 'Em Sequencia') totals.seq++;
+    if (currentStatus === 'Contactado') totals.seq++;
     if (currentStatus === 'Respondeu') totals.resp++;
 
-    const stepTotal = lead.step_total || 7;
-    const stepCurrent = lead.current_step || 0;
+    const contactado = (lead.current_step || 0) > 0;
 
     const options = STATUS_OPTIONS.map(opt =>
       `<option value="${opt}"${opt === currentStatus ? ' selected' : ''}>${opt}</option>`
@@ -139,7 +138,7 @@ function renderLeads(leads) {
       <td><span class="score ${scoreClass(lead.score||0)}">${lead.score||0}</span></td>
       <td>${tempBadge(lead.temperature)}</td>
       <td style="color:var(--muted);font-size:12px">${lead.potential || '-'}</td>
-      <td><span class="step-badge">${stepCurrent}/${stepTotal}</span></td>
+      <td><span class="step-badge">${contactado ? 'Contactado' : 'Por contactar'}</span></td>
       <td>
         <select class="status-select" onchange="saveStatus('${id}', this.value)">
           ${options}
@@ -157,7 +156,7 @@ function renderLeads(leads) {
   document.getElementById('c-resp').textContent   = totals.resp;
 
   document.getElementById('subtitle').textContent =
-    'Atualizado em 09/07/2026 16:18 — ' + sorted.length + ' leads carregados';
+    'Atualizado em 09/07/2026 20:21 — ' + sorted.length + ' leads carregados';
   document.getElementById('loading').style.display = 'none';
   document.getElementById('leads-table').style.display = '';
 }

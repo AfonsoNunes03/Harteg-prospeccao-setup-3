@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """
 Etapa 4 — Gerador de Copy Personalizada por Lead
-Harteg Operacao Robusta — Setup 3
+Harteg Operação Robusta — Setup 3
 
 Gera mensagens de WhatsApp e Email genuinamente personalizadas por lead,
 usando os dados reais da auditoria (Firecrawl + Playwright) da Etapa 2 e um
 modelo de IA (Groq, gratuito). Nunca usa templates fixos por segmento nem
 estatisticas/casos de estudo inventados — cada mensagem menciona um ponto
-especifico observado no website real da lead.
+específico observado no website real da lead.
 """
 
 import getpass
@@ -62,7 +62,7 @@ def setup_groq_key():
 
     existing = get_env("GROQ_API_KEY")
     if existing:
-        print(f"  Chave Groq ja configurada (***{existing[-4:]})")
+        print(f"  Chave Groq já configurada (***{existing[-4:]})")
         if ask_yn("  Manter a chave atual?"):
             return existing
     else:
@@ -77,13 +77,13 @@ def setup_groq_key():
     while not key:
         key = getpass.getpass("  Cola a tua Groq API Key (oculto): ").strip()
         if not key:
-            print("  A chave nao pode ser vazia.")
+            print("  A chave não pode ser vazia.")
             continue
         print("  A validar chave...")
         if groq_service.validate_key(key):
-            print("  ✅ Chave valida!")
+            print("  ✅ Chave válida!")
         else:
-            print("  ❌ Chave invalida ou sem ligacao. Verifica e tenta de novo.")
+            print("  ❌ Chave inválida ou sem ligação. Verifica e tenta de novo.")
             key = ""
 
     save_env_var("GROQ_API_KEY", key)
@@ -92,7 +92,7 @@ def setup_groq_key():
 
 
 # ---------------------------------------------------------------------------
-# 2. Instalar servico no ~/.operacao-ia/scripts/ (para o Motor de Campanhas)
+# 2. Instalar serviço no ~/.operacao-ia/scripts/ (para o Motor de Campanhas)
 # ---------------------------------------------------------------------------
 
 def install_groq_service():
@@ -101,7 +101,7 @@ def install_groq_service():
     if services_src.exists():
         SCRIPTS_DIR.mkdir(parents=True, exist_ok=True)
         shutil.copytree(services_src, services_dest, dirs_exist_ok=True)
-    print(f"  ✅ Servico Groq instalado em {services_dest}")
+    print(f"  ✅ Serviço Groq instalado em {services_dest}")
 
 
 # ---------------------------------------------------------------------------
@@ -181,7 +181,7 @@ def main():
 
     profile = load_profile()
     if not profile:
-        print("  ERRO: Perfil nao encontrado. Executa primeiro: python3 setup/setup_profile.py")
+        print("  ERRO: Perfil não encontrado. Executa primeiro: python3 setup/setup_profile.py")
         sys.exit(1)
 
     setup_groq_key()
@@ -190,9 +190,9 @@ def main():
     enriched_leads = load_enriched_leads()
     if not enriched_leads:
         print()
-        print("  ⚠️  Nao ha leads com auditoria (Firecrawl/Playwright) da Etapa 2.")
+        print("  ⚠️  Não ha leads com auditoria (Firecrawl/Playwright) da Etapa 2.")
         print("     Executa primeiro: python3 setup/setup_prospecting_engine.py")
-        print("     A copy sera gerada automaticamente para leads futuras pelo")
+        print("     A copy será gerada automaticamente para leads futuras pelo")
         print("     Motor de Campanhas (Etapa 6).")
         mark_checkpoint("step_4_copy", "partial", "sem leads auditadas para gerar copy de exemplo")
         return
@@ -210,9 +210,9 @@ def main():
         f"{len(generated)} copy(s) personalizada(s) gerada(s) via Groq",
     )
 
-    print("  [OK] Etapa 4 concluida!")
+    print("  [OK] Etapa 4 concluída!")
     print()
-    print("  Proximo passo: Etapa 5 — Dashboard de Prospecao")
+    print("  Próximo passo: Etapa 5 — Dashboard de Prospecao")
     print("  Execute: python3 setup/setup_prospecting_crm.py")
     print()
 

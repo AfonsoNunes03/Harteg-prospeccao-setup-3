@@ -1,15 +1,15 @@
 ---
 name: prospectar
-description: "Busca novos leads e executa disparos. Use quando o aluno digitar /prospectar"
+description: "Busca novos leads e envia o 1o contacto. Usa quando o aluno escrever /prospectar"
 model: haiku
 effort: low
 ---
 
 # /prospectar
 
-Executa busca de novos leads via APIFY e envia o 1o contacto (WhatsApp + Email).
+Executa a busca de novos leads via Apify e envia o 1o contacto (WhatsApp + Email).
 
-## Execucao
+## Execução
 
 ```bash
 python3 ~/.operacao-ia/scripts/prospecting_engine.py --daily --limit 20
@@ -17,21 +17,21 @@ python3 ~/.operacao-ia/scripts/prospecting_engine.py --daily --limit 20
 
 ## O que acontece
 
-1. APIFY busca leads qualificados no mercado (limite: 20 por execucao)
-2. Cada lead nova e auditada (Firecrawl + Playwright) e recebe copy 100%
-   personalizada via Groq — nunca templates fixos nem estatisticas inventadas
-3. E enviado o 1o (e unico) contacto via WhatsApp ou Email, com rate limiter
-   ativo — sem sequencia automatica de dias; follow-up fica manual no dashboard
-4. Resultados registrados no banco de dados (prospects.db)
-5. Dashboard atualizado automaticamente
+1. Apify busca leads qualificados no mercado (limite: 20 por execução)
+2. Cada lead nova é auditada (Firecrawl + Playwright) e recebe copy 100%
+   personalizada via Groq — nunca templates fixos nem estatísticas inventadas
+3. É enviado o 1o (e único) contacto via WhatsApp ou Email, com rate limiter
+   ativo — sem sequência automática de dias; o follow-up fica manual no dashboard
+4. Os resultados ficam registados na base de dados (prospects.db)
+5. O dashboard é atualizado automaticamente
 
-## Observacoes
+## Observações
 
-- Use `--limit N` para controlar quantos leads sao processados
+- Usa `--limit N` para controlar quantos leads são processados
 - O rate limiter garante intervalos seguros entre disparos
-- `--search` e `--send` sao mutuamente exclusivos (nao podem ser combinados
-  na mesma chamada) — `--daily` e que faz busca + envio + dashboard em sequencia
+- `--search` e `--send` são mutuamente exclusivos (não podem ser combinados
+  na mesma chamada) — é o `--daily` que faz busca + envio + dashboard em sequência
 - Para apenas buscar sem contactar: `--search`
-- Para apenas contactar leads ja buscadas: `--send`
-- Para simular sem enviar: adicionar `--dry-run` (so funciona junto de
+- Para apenas contactar leads já buscadas: `--send`
+- Para simular sem enviar: adiciona `--dry-run` (só funciona junto de
   `--send`, `--daily`)

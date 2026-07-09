@@ -1,17 +1,17 @@
 #!/usr/bin/env python3
 """
-playwright_service.py — Auditoria visual/tecnica de websites com Playwright.
+playwright_service.py — Auditoria visual/técnica de websites com Playwright.
 
 Responsabilidade: abrir a URL de uma lead, tirar screenshots (desktop e
-mobile), verificar sinais basicos de contacto (WhatsApp, botoes, formularios)
-e detetar erros visiveis simples (pagina em branco, titulo vazio, HTTP nao-OK).
+mobile), verificar sinais basicos de contacto (WhatsApp, botoes, formulários)
+e detetar erros visíveis simples (página em branco, título vazio, HTTP não-OK).
 
-Nao faz scraping de conteudo nem analise de copy — isso e o Firecrawl
-(services/firecrawl_service.py). Este modulo e so o "olho" tecnico/visual.
+Não faz scraping de conteudo nem analise de copy — isso e o Firecrawl
+(services/firecrawl_service.py). Este modulo e so o "olho" técnico/visual.
 
-O import do playwright e feito dentro das funcoes (nao no topo do ficheiro)
+O import do playwright e feito dentro das funções (não no topo do ficheiro)
 para que o modulo possa ser importado e usado para `is_installed()` mesmo
-antes de o pacote/browsers estarem instalados na maquina do aluno.
+antes de o pacote/browsers estarem instalados na máquina do aluno.
 """
 
 import re
@@ -29,16 +29,16 @@ MOBILE_VIEWPORT = {"width": 390, "height": 844}  # tamanho tipo iPhone
 WHATSAPP_PATTERNS = [r"wa\.me", r"api\.whatsapp\.com", r"whatsapp"]
 CONTACT_KEYWORDS = [
     "contacto", "contactar", "contacte-nos", "fale connosco", "ligue",
-    "telefone", "marcar", "marcacao", "agendar", "reservar", "orcamento",
+    "telefone", "marcar", "marcação", "agendar", "reservar", "orcamento",
 ]
 
 
 class PlaywrightServiceError(RuntimeError):
-    """Erro generico do servico de auditoria visual."""
+    """Erro genérico do serviço de auditoria visual."""
 
 
 def is_installed():
-    """Confirma que o pacote playwright e o browser Chromium estao prontos."""
+    """Confirma que o pacote playwright e o browser Chromium estão prontos."""
     try:
         from playwright.sync_api import sync_playwright
     except ImportError:
@@ -73,7 +73,7 @@ def _lead_dir(lead_key):
 
 def audit_website(url, lead_key="lead", timeout_ms=20000):
     """Abre a URL, tira screenshots desktop+mobile, verifica contacto/WhatsApp/
-    formularios e deteta erros visiveis basicos. Guarda os screenshots em
+    formulários e deteta erros visíveis basicos. Guarda os screenshots em
     ~/.operacao-ia/prospecting/audits/<lead_key>/."""
     from playwright.sync_api import sync_playwright
 
@@ -99,7 +99,7 @@ def audit_website(url, lead_key="lead", timeout_ms=20000):
                 response = desktop_page.goto(url, timeout=timeout_ms, wait_until="load")
                 result["acessivel"] = bool(response and response.ok)
                 if response and not response.ok:
-                    result["erros_visiveis"].append(f"HTTP {response.status} ao carregar a pagina")
+                    result["erros_visiveis"].append(f"HTTP {response.status} ao carregar a página")
             except Exception as exc:
                 result["erro"] = str(exc)
                 desktop_page.close()
@@ -119,9 +119,9 @@ def audit_website(url, lead_key="lead", timeout_ms=20000):
 
             title = desktop_page.title().strip()
             if not title:
-                result["erros_visiveis"].append("Pagina sem titulo (<title> vazio)")
+                result["erros_visiveis"].append("Página sem título (<title> vazio)")
             if len(body_text.strip()) < 50:
-                result["erros_visiveis"].append("Pagina com muito pouco conteudo visivel")
+                result["erros_visiveis"].append("Página com muito pouco conteudo visível")
 
             desktop_page.close()
 
@@ -133,7 +133,7 @@ def audit_website(url, lead_key="lead", timeout_ms=20000):
                 mobile_page.screenshot(path=str(mobile_shot), full_page=True)
                 result["screenshot_mobile"] = str(mobile_shot)
             except Exception as exc:
-                result["erros_visiveis"].append(f"Erro ao abrir versao mobile: {exc}")
+                result["erros_visiveis"].append(f"Erro ao abrir versão mobile: {exc}")
             finally:
                 mobile_page.close()
         finally:

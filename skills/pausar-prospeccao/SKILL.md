@@ -1,15 +1,15 @@
 ---
 name: pausar-prospeccao
-description: "Pausa a automacao diaria de prospeccao. Use quando o aluno digitar /pausar-prospeccao"
+description: "Pausa a automação diária de prospeção. Usa quando o aluno escrever /pausar-prospeccao"
 model: haiku
 effort: low
 ---
 
 # /pausar-prospeccao
 
-Pausa a automacao diaria de prospeccao (busca + disparos automaticos).
+Pausa a automação diária de prospeção (busca + disparos automáticos).
 
-## Execucao
+## Execução
 
 ### macOS
 
@@ -27,14 +27,14 @@ schtasks /change /tn "OperacaoIA-Dashboard-Refresh" /disable
 
 ## O que acontece
 
-- A automacao diaria das 08:00 e suspensa
-- O refresh do dashboard de 30 em 30 minutos tambem e pausado
-- Nenhum lead novo sera buscado ou contatado enquanto pausado
-- Os dados existentes no banco sao preservados
+- A automação diária das 08:00 fica suspensa
+- O refresh do dashboard de 30 em 30 minutos também fica pausado
+- Nenhum lead novo é buscado ou contactado enquanto estiver pausado
+- Os dados existentes na base ficam preservados
 
-## Observacoes
+## Observações
 
-- Use `/retomar-prospeccao` para reativar a automacao
-- Voce ainda pode executar o motor manualmente a qualquer momento:
+- Usa `/retomar-prospeccao` para reativar a automação
+- Ainda podes executar o motor manualmente a qualquer momento:
   `python3 ~/.operacao-ia/scripts/prospecting_engine.py --daily`
-- Util quando voce vai viajar ou quer pausar os disparos temporariamente
+- Útil quando vais viajar ou queres pausar os disparos temporariamente

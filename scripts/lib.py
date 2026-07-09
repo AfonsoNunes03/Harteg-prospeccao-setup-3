@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
-Utilitarios compartilhados da Semana 3 — ZX Control.
-Adaptado de lib.py da Semana 2, com paths de prospeccao.
+Utilitários compartilhados do Harteg Prospeção Automatizada.
+Paths e configuração partilhados com o Atendimento IA e a Operação Robusta.
 """
 
 import json
@@ -15,11 +15,11 @@ PLATFORM = platform.system()  # "Darwin", "Windows", "Linux"
 
 BASE_DIR = Path.home() / ".operacao-ia"
 
-# .env de variaveis de ambiente (tokens de servicos: Apify, Firecrawl, etc.).
-# Fica em BASE_DIR (~/.operacao-ia/.env), NAO na pasta do repositorio: os
-# scripts deste produto sao copiados para ~/.operacao-ia/scripts/ e correm
-# dali (LaunchAgents, automacao diaria), onde um .env relativo ao repositorio
-# nao seria encontrado. Guardar aqui garante o mesmo caminho quer o script
+# .env de variaveis de ambiente (tokens de serviços: Apify, Firecrawl, etc.).
+# Fica em BASE_DIR (~/.operacao-ia/.env), NÃO na pasta do repositorio: os
+# scripts deste produto são copiados para ~/.operacao-ia/scripts/ e correm
+# dali (LaunchAgents, automação diária), onde um .env relativo ao repositorio
+# não seria encontrado. Guardar aqui garante o mesmo caminho quer o script
 # corra a partir do repo (setup interativo) quer da copia instalada.
 # Nunca vai para o git (fica fora da pasta do repositorio) e nunca e escrito
 # em config.json.
@@ -32,7 +32,7 @@ SCRIPTS_DIR = BASE_DIR / "scripts"
 MISSION_CONTROL_DIR = BASE_DIR / "mission-control"
 HEARTBEAT_DIR = LOGS_DIR / "heartbeat"
 
-# Prospecting paths (Semana 3)
+# Prospecting paths (Harteg Prospeção Automatizada)
 PROSPECTING_DIR = BASE_DIR / "prospecting"
 PROSPECTING_LEADS_DIR = PROSPECTING_DIR / "leads"
 PROSPECTING_CAMPAIGNS_DIR = PROSPECTING_DIR / "campaigns"
@@ -62,7 +62,7 @@ def ensure_structure():
 
 def load_config():
     if not CONFIG_PATH.exists():
-        raise FileNotFoundError("config.json nao encontrado em ~/.operacao-ia/config/")
+        raise FileNotFoundError("config.json não encontrado em ~/.operacao-ia/config/")
     return json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
 
 
@@ -72,8 +72,8 @@ def save_config(config):
 
 
 # ---------------------------------------------------------------------------
-# .env do projeto (tokens de servicos externos: Apify, Firecrawl, etc.)
-# Formato simples KEY=VALUE, sem dependencias externas (sem python-dotenv).
+# .env do projeto (tokens de serviços externos: Apify, Firecrawl, etc.)
+# Formato simples KEY=VALUE, sem dependências externas (sem python-dotenv).
 # Nunca guardar estes tokens em config.json — o .env fica so no projeto,
 # gitignored, e e escrito automaticamente pelos scripts de setup.
 # ---------------------------------------------------------------------------
@@ -93,7 +93,7 @@ def _parse_dotenv(path):
 
 def load_dotenv():
     """Le o .env do projeto e injeta as chaves em os.environ (sem sobrepor
-    variaveis ja definidas no ambiente real, que tem sempre prioridade)."""
+    variaveis já definidas no ambiente real, que tem sempre prioridade)."""
     for key, value in _parse_dotenv(ENV_PATH).items():
         os.environ.setdefault(key, value)
     return _parse_dotenv(ENV_PATH)
@@ -108,7 +108,7 @@ def get_env(key, default=""):
 
 def save_env_var(key, value):
     """Escreve/atualiza uma variavel no .env do projeto, preservando as
-    restantes linhas. Cria o ficheiro se nao existir."""
+    restantes linhas. Cria o ficheiro se não existir."""
     values = _parse_dotenv(ENV_PATH)
     values[key] = value
     lines = [f"{k}={v}" for k, v in values.items()]
@@ -173,7 +173,7 @@ def open_in_browser(filepath):
 
 
 def safe_filename(name):
-    """Converte um nome de negocio num nome de ficheiro seguro (usado para
+    """Converte um nome de negócio num nome de ficheiro seguro (usado para
     guardar/ler a copy Groq de cada lead em PROSPECTING_TEMPLATES_DIR)."""
     return "".join(c if c.isalnum() else "_" for c in name).strip("_") or "lead"
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
-prospecting_engine.py — Motor principal de prospeccao automatizada.
-Semana 3 — ZX Control.
+prospecting_engine.py — Motor principal de prospeção automatizada.
+Harteg Prospeção Automatizada.
 
 Uso:
     python3 prospecting_engine.py --search
@@ -46,7 +46,7 @@ from lib import (
 from services import firecrawl_service, groq_service, playwright_service
 
 # ---------------------------------------------------------------------------
-# Importacoes opcionais (podem nao existir ainda)
+# Importacoes opcionais (podem não existir ainda)
 # ---------------------------------------------------------------------------
 try:
     from apify_scraper import run_search as apify_run_search, init_db as apify_init_db  # type: ignore
@@ -57,7 +57,7 @@ except ImportError:
 try:
     from rate_limiter import can_send, get_delay, record_send  # type: ignore
 except ImportError:
-    # Fallback simples se rate_limiter ainda nao existir
+    # Fallback simples se rate_limiter ainda não existir
     def can_send(*_args, **_kwargs):  # type: ignore
         return True
 
@@ -69,7 +69,7 @@ except ImportError:
 
 
 # ---------------------------------------------------------------------------
-# Configuracao de logging
+# Configuração de logging
 # ---------------------------------------------------------------------------
 
 def _chmod_owner_only(path: Path) -> None:
@@ -111,10 +111,10 @@ LOG = _setup_logging()
 # ---------------------------------------------------------------------------
 
 def _get_conn() -> sqlite3.Connection:
-    """Retorna conexao com schema canônico do apify_scraper (se disponivel)."""
+    """Retorna conexão com schema canônico do apify_scraper (se disponível)."""
     if apify_init_db is not None:
         return apify_init_db(PROSPECTS_DB_PATH)
-    # Fallback: schema minimo caso apify_scraper nao esteja presente
+    # Fallback: schema mínimo caso apify_scraper não esteja presente
     PROSPECTS_DB_PATH.parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(str(PROSPECTS_DB_PATH))
     conn.row_factory = sqlite3.Row
@@ -154,13 +154,13 @@ def _get_conn() -> sqlite3.Connection:
 
 
 def _ensure_db(conn: sqlite3.Connection) -> None:
-    """Compatibilidade — schema ja criado em _get_conn."""
+    """Compatibilidade — schema já criado em _get_conn."""
     pass
 
 
 def _get_pending_prospects(conn: sqlite3.Connection, limit: int):
-    """Retorna prospects por contactar (1o contacto ainda nao enviado),
-    priorizados por score. So um toque por lead — sem sequencia de dias."""
+    """Retorna prospects por contactar (1o contacto ainda não enviado),
+    priorizados por score. So um toque por lead — sem sequência de dias."""
     return conn.execute("""
         SELECT * FROM prospects
         WHERE current_step = 0
@@ -175,7 +175,7 @@ def _get_all_prospects(conn: sqlite3.Connection):
 
 
 def _advance_step(conn: sqlite3.Connection, prospect_id: int) -> None:
-    """Regista o (unico) primeiro contacto enviado a esta lead."""
+    """Regista o (único) primeiro contacto enviado a esta lead."""
     ts = now_iso()
     conn.execute(
         "UPDATE prospects SET step1_sent_at = ?, current_step = 1, updated_at = ? WHERE id = ?",
@@ -215,7 +215,7 @@ def _http_post(url: str, payload: dict, headers: dict) -> tuple[int, dict]:
         LOG.error("HTTP %s ao chamar %s: %s", exc.code, url, raw[:300])
         return exc.code, {"error": raw}
     except Exception as exc:
-        LOG.error("Erro de conexao em %s: %s", url, exc)
+        LOG.error("Erro de conexão em %s: %s", url, exc)
         return 0, {"error": str(exc)}
 
 
@@ -231,7 +231,7 @@ def _send_whatsapp(phone: str, message: str, config: dict, dry_run: bool) -> boo
     api_key = config.get("evolution_api_key") or config.get("evolution", {}).get("api_key", "")
 
     if not all([base_url, instance, api_key]):
-        LOG.error("Configuracao Evolution API incompleta (url/instance/api_key)")
+        LOG.error("Configuração Evolution API incompleta (url/instance/api_key)")
         return False
 
     url = f"{base_url}/message/sendText/{instance}"
@@ -258,9 +258,9 @@ def _send_email(email: str, subject: str, body: str, config: dict, dry_run: bool
 
     # Suporta formato flat (resend_api_key) e nested (resend.api_key)
     api_key = config.get("resend_api_key") or config.get("resend", {}).get("api_key", "")
-    # Fallback = remetente de teste da Resend (unico from liberado SEM verificar dominio).
-    # NUNCA usar um dominio de terceiros aqui: a Resend rejeita com 403 se o dominio
-    # nao estiver verificado na conta do proprio aluno.
+    # Fallback = remetente de teste da Resend (único from liberado SEM verificar domínio).
+    # NUNCA usar um domínio de terceiros aqui: a Resend rejeita com 403 se o domínio
+    # não estiver verificado na conta do próprio aluno.
     from_addr = (
         config.get("resend_from")
         or config.get("resend", {}).get("from")
@@ -268,7 +268,7 @@ def _send_email(email: str, subject: str, body: str, config: dict, dry_run: bool
     )
 
     if not api_key:
-        LOG.error("Configuracao Resend API incompleta (api_key)")
+        LOG.error("Configuração Resend API incompleta (api_key)")
         return False
 
     url = "https://api.resend.com/emails"
@@ -290,8 +290,8 @@ def _send_email(email: str, subject: str, body: str, config: dict, dry_run: bool
     else:
         if status == 403 and "@" in from_addr and not from_addr.endswith("@resend.dev"):
             LOG.error(
-                "  Falha Email -> %s | 403: o remetente '%s' usa um dominio nao "
-                "verificado na sua conta Resend. Verifique seu dominio em "
+                "  Falha Email -> %s | 403: o remetente '%s' usa um domínio não "
+                "verificado na sua conta Resend. Verifique seu domínio em "
                 "resend.com/domains ou use 'onboarding@resend.dev' como remetente "
                 "(campo resend_from no config.json).",
                 email, from_addr,
@@ -302,16 +302,16 @@ def _send_email(email: str, subject: str, body: str, config: dict, dry_run: bool
 
 
 # ---------------------------------------------------------------------------
-# Acoes principais
+# Ações principais
 # ---------------------------------------------------------------------------
 
 def action_search(config: dict, limit: int) -> None:
-    """Busca novos leads via Apify. apify_scraper.run_search() ja trata
-    normalizacao, deduplicacao por telefone e insercao no SQLite."""
+    """Busca novos leads via Apify. apify_scraper.run_search() já trata
+    normalização, deduplicação por telefone e inserção no SQLite."""
     LOG.info("=== BUSCA DE LEADS (Apify) ===")
 
     if apify_run_search is None:
-        LOG.warning("apify_scraper.py nao encontrado. Pulando busca.")
+        LOG.warning("apify_scraper.py não encontrado. Pulando busca.")
         return
 
     try:
@@ -320,16 +320,16 @@ def action_search(config: dict, limit: int) -> None:
         LOG.error("Erro ao executar busca Apify: %s", exc)
         return
 
-    LOG.info("Busca concluida: %d lead(s) novo(s) inserido(s).", inserted)
+    LOG.info("Busca concluída: %d lead(s) novo(s) inserido(s).", inserted)
 
 
 # ---------------------------------------------------------------------------
-# Copy personalizada por lead (Groq + auditoria real) — geracao on-demand
+# Copy personalizada por lead (Groq + auditoria real) — geração on-demand
 # ---------------------------------------------------------------------------
 
 def _load_lead_copy(business_name: str):
-    """Le a copy ja gerada para esta lead (Etapa 4 ou geracao automatica
-    anterior). None se ainda nao existir ou estiver incompleta."""
+    """Le a copy já gerada para esta lead (Etapa 4 ou geração automática
+    anterior). None se ainda não existir ou estiver incompleta."""
     path = PROSPECTING_TEMPLATES_DIR / f"{safe_filename(business_name)}.json"
     if not path.exists():
         return None
@@ -344,8 +344,8 @@ def _load_lead_copy(business_name: str):
 
 def _ensure_lead_copy(row: sqlite3.Row, profile: dict):
     """Garante que existe copy Groq real para esta lead antes do 1o contacto.
-    Leads sem website nao podem ser auditadas com dados reais — por isso nao
-    recebem copy nem sao contactadas automaticamente (regra Harteg: nunca
+    Leads sem website não podem ser auditadas com dados reais — por isso não
+    recebem copy nem são contactadas automaticamente (regra Harteg: nunca
     contactar sem analise real)."""
     business_name = row["business_name"]
 
@@ -355,7 +355,7 @@ def _ensure_lead_copy(row: sqlite3.Row, profile: dict):
 
     website = row["website"] if "website" in row.keys() else None
     if not website:
-        LOG.info("  Sem website para auditar — nao gera copy automaticamente.")
+        LOG.info("  Sem website para auditar — não gera copy automaticamente.")
         return None
 
     LOG.info("  Sem copy gerada — a auditar %s (%s)...", business_name, website)
@@ -399,9 +399,9 @@ def _ensure_lead_copy(row: sqlite3.Row, profile: dict):
 
 
 def action_send(config: dict, dry_run: bool, limit: int) -> None:
-    """Envia o 1o (e unico) contacto aos prospects ainda nao contactados,
+    """Envia o 1o (e único) contacto aos prospects ainda não contactados,
     usando a copy real gerada por lead via Groq (nunca templates fixos ou
-    estatisticas inventadas). Sem sequencia de dias — so um toque por lead;
+    estatisticas inventadas). Sem sequência de dias — so um toque por lead;
     follow-up fica manual, a partir do dashboard."""
     mode = "[DRY-RUN] " if dry_run else ""
     LOG.info("=== %sENVIO DO 1o CONTACTO ===", mode)
@@ -431,7 +431,7 @@ def action_send(config: dict, dry_run: bool, limit: int) -> None:
 
         copy = _ensure_lead_copy(row, profile)
         if not copy:
-            LOG.warning("  Sem copy personalizada disponivel. Pulando (sem contacto sem analise real).")
+            LOG.warning("  Sem copy personalizada disponível. Pulando (sem contacto sem analise real).")
             skip_count += 1
             continue
 
@@ -459,17 +459,17 @@ def action_send(config: dict, dry_run: bool, limit: int) -> None:
         if ok:
             if not dry_run:
                 _advance_step(conn, pid)
-                record_send(channel=channel)  # incrementa contador diario do rate limiter
+                record_send(channel=channel)  # incrementa contador diário do rate limiter
             sent_count += 1
             LOG.info("  1o contacto enviado.")
         else:
             LOG.error("  Falha no envio.")
 
-        # Delay aleatorio entre envios reais (dry-run nao precisa — nao ha
+        # Delay aleatorio entre envios reais (dry-run não precisa — não ha
         # rate limit real a respeitar quando nada e mesmo enviado)
         if not dry_run:
             delay = get_delay(channel=channel)
-            LOG.debug("  Aguardando %.1fs antes do proximo envio...", delay)
+            LOG.debug("  Aguardando %.1fs antes do próximo envio...", delay)
             time.sleep(delay)
 
     conn.close()
@@ -512,7 +512,7 @@ select.status-select{background:var(--bg3);color:var(--text);border:1px solid va
 </style>
 </head>
 <body>
-<h1>Painel de Prospeccao — __AGENCY_NAME__</h1>
+<h1>Painel de Prospeção — __AGENCY_NAME__</h1>
 <p class="sub" id="subtitle">Atualizado em __UPDATED__</p>
 <div class="cards">
   <div class="card"><div class="clabel">Total</div><div class="cval" id="c-total">-</div></div>
@@ -635,7 +635,7 @@ def action_dashboard(config: dict) -> None:
     LOG.info("leads.json gerado: %d prospects | %s", len(leads), LEADS_JSON_PATH)
 
     # Regenera HTML com dados embutidos (sem fetch — funciona em file://)
-    agency_name = profile.get("agency_name", "Agencia IA")
+    agency_name = profile.get("agency_name", "Agência IA")
     html = _build_dashboard_html(agency_name, leads)
     DASHBOARD_HTML_PATH.parent.mkdir(parents=True, exist_ok=True)
     DASHBOARD_HTML_PATH.write_text(html, encoding="utf-8")
@@ -647,7 +647,7 @@ def action_dashboard(config: dict) -> None:
 
 
 def action_mark_responded(phone: str) -> None:
-    """Marca um lead como respondido pelo numero de telefone."""
+    """Marca um lead como respondido pelo número de telefone."""
     LOG.info("=== MARCAR COMO RESPONDIDO ===")
     conn = _get_conn()
     _ensure_db(conn)
@@ -663,15 +663,15 @@ def action_mark_responded(phone: str) -> None:
 
 
 def action_daily(config: dict, dry_run: bool, limit: int) -> None:
-    """Rotina diaria: busca + envio + dashboard."""
-    LOG.info("======= ROTINA DIARIA =======")
+    """Rotina diária: busca + envio + dashboard."""
+    LOG.info("======= ROTINA DIÁRIA =======")
     LOG.info("Inicio: %s | limit=%d | dry_run=%s", now_iso(), limit, dry_run)
 
     action_search(config, limit)
     action_send(config, dry_run, limit)
     action_dashboard(config)
 
-    LOG.info("======= ROTINA CONCLUIDA =======")
+    LOG.info("======= ROTINA CONCLUÍDA =======")
 
 
 # ---------------------------------------------------------------------------
@@ -680,7 +680,7 @@ def action_daily(config: dict, dry_run: bool, limit: int) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(
-        description="Motor de prospeccao automatizada — ZX Control Semana 3"
+        description="Motor de prospeção automatizada — Harteg Prospeção Automatizada"
     )
 
     group = parser.add_mutually_exclusive_group(required=True)
@@ -722,7 +722,7 @@ def main() -> None:
         type=int,
         default=20,
         metavar="N",
-        help="Numero maximo de leads por execucao (default: 20)",
+        help="Número máximo de leads por execução (default: 20)",
     )
 
     args = parser.parse_args()
@@ -738,7 +738,7 @@ def main() -> None:
         LOG.error("Execute primeiro: python3 setup_config.py")
         sys.exit(1)
 
-    # Roteia para a acao correta
+    # Roteia para a ação correta
     if args.search:
         action_search(config, args.limit)
 

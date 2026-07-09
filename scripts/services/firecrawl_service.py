@@ -2,16 +2,16 @@
 """
 firecrawl_service.py — Cliente isolado para a API do Firecrawl.
 
-Responsabilidade: transformar uma pagina web em Markdown limpo e preparar
-contexto de auditoria (resumo, servicos identificados, CTAs, problemas de
+Responsabilidade: transformar uma página web em Markdown limpo e preparar
+contexto de auditoria (resumo, serviços identificados, CTAs, problemas de
 copy, oportunidades de melhoria) para os agentes de IA usarem depois na
-geracao de diagnostico, score e mensagem personalizada (Etapa 4 — Copy).
+geração de diagnóstico, score e mensagem personalizada (Etapa 4 — Copy).
 
-A extracao estruturada e feita pelo proprio Firecrawl (formato "json" com
-schema + prompt), nao por uma chamada extra a um LLM aqui — este modulo so
+A extração estruturada e feita pelo próprio Firecrawl (formato "json" com
+schema + prompt), não por uma chamada extra a um LLM aqui — este modulo so
 fala com a API do Firecrawl.
 
-A chave nunca e passada como argumento fixo no codigo: vem sempre de
+A chave nunca e passada como argumento fixo no código: vem sempre de
 FIRECRAWL_API_KEY em ~/.operacao-ia/.env (ver lib.get_env / lib.save_env_var).
 """
 
@@ -27,7 +27,7 @@ from lib import get_env
 FIRECRAWL_BASE_URL = "https://api.firecrawl.dev/v2"
 
 # Schema da auditoria de conteudo pedida a Firecrawl (extraida via LLM deles,
-# nao aqui). Os nomes dos campos ja saem em portugues para irem direto para
+# não aqui). Os nomes dos campos já saem em portugues para irem direto para
 # o dashboard/CRM.
 AUDIT_SCHEMA = {
     "type": "object",
@@ -42,18 +42,18 @@ AUDIT_SCHEMA = {
 }
 
 AUDIT_PROMPT = (
-    "Analisa este website de um negocio local em Portugal do ponto de vista de "
-    "marketing digital e presenca online. Extrai: um resumo curto do negocio; "
-    "os servicos que oferece; as chamadas-para-acao (CTAs) que encontras; "
-    "problemas de copy/comunicacao (ex: falta de clareza, sem oferta clara, "
-    "texto generico, sem beneficios); e oportunidades concretas de melhoria "
-    "(ex: falta de WhatsApp visivel, sem formulario de contacto, sem prova "
-    "social/testemunhos, SEO local fraco, sem chamada para marcacao)."
+    "Analisa este website de um negócio local em Portugal do ponto de vista de "
+    "marketing digital e presenca online. Extrai: um resumo curto do negócio; "
+    "os serviços que oferece; as chamadas-para-ação (CTAs) que encontras; "
+    "problemas de copy/comunicação (ex: falta de clareza, sem oferta clara, "
+    "texto genérico, sem benefícios); e oportunidades concretas de melhoria "
+    "(ex: falta de WhatsApp visível, sem formulário de contacto, sem prova "
+    "social/testemunhos, SEO local fraco, sem chamada para marcação)."
 )
 
 
 class FirecrawlError(RuntimeError):
-    """Erro generico de comunicacao com o Firecrawl."""
+    """Erro genérico de comunicação com o Firecrawl."""
 
 
 def get_key():
@@ -75,11 +75,11 @@ def _post(path, payload, key=None):
         body_text = exc.read().decode("utf-8", errors="replace")
         raise FirecrawlError(f"HTTP {exc.code} em {path}: {body_text[:300]}") from exc
     except urllib.error.URLError as exc:
-        raise FirecrawlError(f"Erro de conexao em {path}: {exc.reason}") from exc
+        raise FirecrawlError(f"Erro de conexão em {path}: {exc.reason}") from exc
 
 
 def validate_key(key=None):
-    """Confirma que a chave e valida com um scrape leve a uma pagina fixa."""
+    """Confirma que a chave e válida com um scrape leve a uma página fixa."""
     key = key or get_key()
     if not key:
         return False
@@ -104,14 +104,14 @@ def analyze_website(url, key=None):
     result = _post("/scrape", payload, key=key)
     data = result.get("data", {})
     metadata = data.get("metadata", {})
-    # Nomes do campo com a extracao estruturada variam consoante a versao da
+    # Nomes do campo com a extração estruturada variam consoante a versão da
     # API (json / answer) — aceitamos ambos defensivamente.
     audit = data.get("json") or data.get("answer") or {}
 
     return {
         "url": url,
-        "titulo": metadata.get("title", ""),
-        "descricao": metadata.get("description", ""),
+        "título": metadata.get("title", ""),
+        "descrição": metadata.get("description", ""),
         "markdown": data.get("markdown", ""),
         "resumo": audit.get("resumo", ""),
         "servicos_identificados": audit.get("servicos_identificados", []),

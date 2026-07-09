@@ -125,11 +125,11 @@ def insert_lead(conn: sqlite3.Connection, lead: dict) -> bool:
 
 
 # ---------------------------------------------------------------------------
-# Normalizacao e pontuacao
+# Normalização e pontuação
 # ---------------------------------------------------------------------------
 
 def normalize_phone(raw: str):
-    """Remove nao-digitos, garante indicativo +351 (Portugal), 12 digitos no total."""
+    """Remove não-digitos, garante indicativo +351 (Portugal), 12 digitos no total."""
     if not raw:
         return None
     digits = re.sub(r"\D", "", raw)
@@ -180,14 +180,14 @@ def temperature_from_score(score: float) -> str:
 def generate_potential(lead: dict) -> str:
     points = []
     if not lead.get("website"):
-        points.append("Sem site proprio")
+        points.append("Sem site próprio")
     rating = lead.get("rating")
     if rating is not None and rating < 4.5:
         points.append("espaco para crescer online")
     if lead.get("reviews_count", 0) > 50:
-        points.append("negocio estabelecido com demanda")
+        points.append("negócio estabelecido com demanda")
     if lead.get("phone"):
-        points.append("WhatsApp disponivel")
+        points.append("WhatsApp disponível")
     return ", ".join(points) if points else "perfil padrao"
 
 
@@ -236,7 +236,7 @@ def map_item_to_lead(item: dict, segment: str, location: str) -> dict:
 
 # ---------------------------------------------------------------------------
 # APIFY API — delega tudo para services/apify_service.py (cliente isolado).
-# As funcoes abaixo sao wrappers finos que so acrescentam logging de dominio.
+# As funções abaixo são wrappers finos que so acrescentam logging de domínio.
 # ---------------------------------------------------------------------------
 
 def start_apify_run(token: str, query: str, limit: int, logger: logging.Logger) -> str:
@@ -286,7 +286,7 @@ def sync_lead_to_supabase(lead: dict, supabase_url: str, service_key: str, logge
         logger.warning("Supabase sync falhou para '%s': HTTP %d — %s",
                        lead.get("business_name"), exc.code, body_text[:200])
     except urllib.error.URLError as exc:
-        logger.warning("Supabase sync timeout/conexao para '%s': %s",
+        logger.warning("Supabase sync timeout/conexão para '%s': %s",
                        lead.get("business_name"), exc.reason)
 
 
@@ -305,7 +305,7 @@ def print_summary(total: int, new: int, dupes: int, leads: list):
         quente = sum(1 for l in leads if l["temperature"] == "quente")
         morno  = sum(1 for l in leads if l["temperature"] == "morno")
         frio   = sum(1 for l in leads if l["temperature"] == "frio")
-        print(f"\n  Distribuicao por temperatura:")
+        print(f"\n  Distribuição por temperatura:")
         print(f"    Quente (8-10) : {quente}")
         print(f"    Morno  (5-7)  : {morno}")
         print(f"    Frio   (0-4)  : {frio}")
@@ -316,8 +316,8 @@ def print_summary(total: int, new: int, dupes: int, leads: list):
 
 def main():
     parser = argparse.ArgumentParser(description="Busca leads via APIFY e salva no SQLite")
-    parser.add_argument("--segment",       type=str, help="Segmento de negocio")
-    parser.add_argument("--location",      type=str, help="Cidade/regiao")
+    parser.add_argument("--segment",       type=str, help="Segmento de negócio")
+    parser.add_argument("--location",      type=str, help="Cidade/região")
     parser.add_argument("--limit",         type=int, default=20, help="Max de leads (padrao: 20)")
     parser.add_argument("--sync-supabase", action="store_true", help="Sincronizar com Supabase")
     args = parser.parse_args()
@@ -333,7 +333,7 @@ def main():
 
     apify_token = get_env("APIFY_API_TOKEN")
     if not apify_token:
-        logger.error("APIFY_API_TOKEN nao encontrado em ~/.operacao-ia/.env")
+        logger.error("APIFY_API_TOKEN não encontrado em ~/.operacao-ia/.env")
         sys.exit(1)
 
     # Profile para defaults
@@ -342,10 +342,10 @@ def main():
     location = args.location or profile.get("default_location", "")
 
     if not segment:
-        logger.error("--segment obrigatorio (ou defina default_segment no perfil)")
+        logger.error("--segment obrigatório (ou defina default_segment no perfil)")
         sys.exit(1)
     if not location:
-        logger.error("--location obrigatorio (ou defina default_location no perfil)")
+        logger.error("--location obrigatório (ou defina default_location no perfil)")
         sys.exit(1)
 
     query = f"{segment} em {location}"
@@ -402,11 +402,11 @@ def main():
 
     conn.close()
     print_summary(len(items), new_count, dupe_count, saved_leads)
-    logger.info("Concluido: %d novos, %d duplicados", new_count, dupe_count)
+    logger.info("Concluído: %d novos, %d duplicados", new_count, dupe_count)
 
 
 # ---------------------------------------------------------------------------
-# Entrypoint publico para prospecting_engine.py
+# Entrypoint público para prospecting_engine.py
 # ---------------------------------------------------------------------------
 
 def run_search(config: dict, limit: int = 20, segment: str = "", location: str = "") -> int:
@@ -415,7 +415,7 @@ def run_search(config: dict, limit: int = 20, segment: str = "", location: str =
 
     apify_token = get_env("APIFY_API_TOKEN")
     if not apify_token:
-        logger.error("APIFY_API_TOKEN nao encontrado em ~/.operacao-ia/.env")
+        logger.error("APIFY_API_TOKEN não encontrado em ~/.operacao-ia/.env")
         return 0
 
     profile = load_profile()
@@ -423,12 +423,12 @@ def run_search(config: dict, limit: int = 20, segment: str = "", location: str =
     if not location:
         location = profile.get("default_location", "") or profile.get("target_location", "")
         # target_location pode ser uma lista de cidades separadas por virgula
-        # (rollout geografico faseado) — a Apify espera uma unica localidade
+        # (rollout geografico faseado) — a Apify espera uma única localidade
         # por pesquisa, por isso usamos sempre a primeira desta lista.
         location = location.split(",")[0].strip() if location else ""
 
     if not segment or not location:
-        logger.error("segment e location sao obrigatorios para a busca")
+        logger.error("segment e location são obrigatórios para a busca")
         return 0
 
     query = f"{segment} em {location}"
@@ -461,7 +461,7 @@ def run_search(config: dict, limit: int = 20, segment: str = "", location: str =
                 sync_lead_to_supabase(lead, supa_url, supa_key, logger)
 
     conn.close()
-    logger.info("run_search concluido: %d novos leads de '%s'", new_count, query)
+    logger.info("run_search concluído: %d novos leads de '%s'", new_count, query)
     return new_count
 
 

@@ -1,15 +1,15 @@
 ---
 name: retomar-prospeccao
-description: "Retoma a automacao diaria de prospeccao. Use quando o aluno digitar /retomar-prospeccao"
+description: "Reativa a automação diária de prospeção. Usa quando o aluno escrever /retomar-prospeccao"
 model: haiku
 effort: low
 ---
 
 # /retomar-prospeccao
 
-Reativa a automacao diaria de prospeccao apos uma pausa.
+Reativa a automação diária de prospeção depois de uma pausa.
 
-## Execucao
+## Execução
 
 ### macOS
 
@@ -27,18 +27,18 @@ schtasks /change /tn "OperacaoIA-Dashboard-Refresh" /enable
 
 ## O que acontece
 
-> **Atencao:** a partir daqui, a automacao diaria passa a ENVIAR mensagens
-> reais (WhatsApp/Email) a leads reais, todas as manhas as 08:00, sem pedir
-> confirmacao. So ativa quando estiveres pronto para contactar leads a
-> serio.
+> **Atenção:** a partir daqui, a automação diária passa a ENVIAR mensagens
+> reais (WhatsApp/Email) a leads reais, todas as manhãs às 08:00, sem pedir
+> confirmação. Só ativa quando estiveres pronto para contactar leads a
+> sério.
 
-- A automacao diaria das 08:00 e reativada
+- A automação diária das 08:00 fica reativada
 - O refresh do dashboard de 30 em 30 minutos volta a funcionar
-- Na proxima execucao agendada, o motor busca novos leads, audita, gera
+- Na próxima execução agendada, o motor busca novos leads, audita, gera
   copy e envia o 1o contacto
 - Tudo funciona como antes da pausa
 
-## Verificar se esta ativo
+## Verificar se está ativo
 
 ### macOS
 
@@ -52,9 +52,9 @@ launchctl list | grep operacao-ia
 schtasks /query /tn "OperacaoIA-Prospecting-Daily"
 ```
 
-## Observacoes
+## Observações
 
-- Use `/pausar-prospeccao` para suspender a automacao novamente
-- Se os plists nao existirem (macOS), re-execute: `python3 zx-control-semana3/setup/setup_automation.py`
-- Para executar imediatamente sem esperar o horario agendado:
+- Usa `/pausar-prospeccao` para suspender a automação novamente
+- Se os plists não existirem (macOS), volta a executar: `python3 zx-control-semana3/setup/setup_automation.py`
+- Para executar imediatamente sem esperar pelo horário agendado:
   `python3 ~/.operacao-ia/scripts/prospecting_engine.py --daily`
