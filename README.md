@@ -2,7 +2,8 @@
 
 Sistema de prospeccao automatizada de leads via WhatsApp e email,
 integrado com Apify (busca), Firecrawl (analise de websites), Playwright
-(auditoria visual/tecnica), Evolution API e Resend.
+(auditoria visual/tecnica), Groq (copy personalizada por IA), Evolution API
+e Resend.
 
 ---
 
@@ -10,8 +11,9 @@ integrado com Apify (busca), Firecrawl (analise de websites), Playwright
 
 - Semanas 1 e 2 do ZX Control concluidas
 - `~/.operacao-ia/config/config.json` configurado
-- Chaves de API: Apify, Firecrawl, Evolution API (WhatsApp), Resend (email)
-  — Apify e Firecrawl ficam em `~/.operacao-ia/.env` (nunca em config.json)
+- Chaves de API: Apify, Firecrawl, Groq (gratuito), Evolution API (WhatsApp),
+  Resend (email) — Apify, Firecrawl e Groq ficam em `~/.operacao-ia/.env`
+  (nunca em config.json)
 
 ---
 
@@ -38,13 +40,14 @@ O assistente vai guiar voce pelas 9 etapas de configuracao.
 - Motor de prospeccao (prospecting_engine.py)
 - Scraper Apify para coleta de leads no Google Maps (apify_scraper.py)
 - Servicos isolados em `scripts/services/`: Apify, Firecrawl (analise de
-  websites) e Playwright (screenshots e auditoria visual/tecnica)
+  websites), Playwright (screenshots e auditoria visual/tecnica) e Groq
+  (copy personalizada por IA)
 - Rate limiter de disparos (rate_limiter.py)
-- Gerador de copies personalizado (copy_generator.py)
+- Gerador de copy personalizada por lead (setup_copy.py + groq_service.py) —
+  usa a auditoria real de cada lead, nunca templates fixos
 - Dashboard HTML de acompanhamento
 - Automacao diaria agendada (LaunchAgent no macOS)
 - Banco SQLite de prospects (prospects.db)
-- Templates de mensagens (7 por sequencia)
 
 ---
 
@@ -76,6 +79,7 @@ O assistente vai guiar voce pelas 9 etapas de configuracao.
     |       |-- apify_service.py       Cliente isolado da API Apify
     |       |-- firecrawl_service.py   Cliente isolado da API Firecrawl
     |       |-- playwright_service.py  Auditoria visual/tecnica (screenshots, sinais)
+    |       |-- groq_service.py        Copy personalizada por lead via IA (gratuito)
     |-- docs/
         |-- visao-geral.md    Arquitetura e fluxo do sistema
 

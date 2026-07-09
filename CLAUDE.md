@@ -218,38 +218,51 @@ Pronto para a Etapa 4?"
 
 ---
 
-## Etapa 4 — Gerador de Copy (Mensagens Personalizadas)
+## Etapa 4 — Gerador de Copy Personalizada por Lead (Groq)
 
 `[████░░░░░░] Etapa 4 de 9`
 
 ### O que e
-O sistema que cria as mensagens de prospeccao automaticamente, personalizadas para cada lead e segmento.
+Um modelo de IA (Groq, gratuito) que escreve a mensagem de WhatsApp e Email
+para cada lead individualmente, usando os dados reais da auditoria da
+Etapa 2 (Firecrawl + Playwright) — nunca templates fixos por segmento nem
+estatisticas/casos de estudo inventados.
 
 ### Para que serve
-Cada lead recebe uma mensagem que parece escrita a mao — mencionando o nome da empresa, o segmento e um problema real. Aumenta muito a taxa de resposta.
+Cada lead recebe uma mensagem genuinamente personalizada, que menciona um
+ponto especifico observado no seu website real (ex: falta de WhatsApp, sem
+formulario de contacto, oportunidade de SEO local) — nao um texto generico
+com o nome trocado. Isto cumpre a regra de personalizacao obrigatoria e
+evita prometer resultados que nao sao reais.
 
 ### Como voce vai usar no dia-a-dia
-As mensagens sao geradas automaticamente. Pode revisar antes do disparo se quiser.
+As mensagens sao geradas automaticamente para as leads auditadas na Etapa 2.
+O Motor de Campanhas (Etapa 6) reutiliza o mesmo servico para gerar copy
+para novas leads automaticamente todos os dias.
 
 ### Pronto para instalar?
 > Aguarde o aluno confirmar antes de executar.
+> Antes de executar, diga: "Vais precisar de uma conta gratuita no Groq
+> (console.groq.com) — cria a conta e vai a API Keys > Create API Key."
 
 ### Instalacao
 Execute: `python3 setup/setup_copy.py`
 
 O script vai:
-- Gerar sequencia de 7 dias para cada segmento
-- Versoes WhatsApp (curto, com emoji) e Email (formal, com subject)
-- Mostrar preview do Dia 1 para aprovar
-- Salvar templates em `~/.operacao-ia/prospecting/templates/`
+- Pedir a GROQ_API_KEY (guardada em `~/.operacao-ia/.env`, nunca em
+  config.json nem no codigo)
+- Instalar o servico Groq em `~/.operacao-ia/scripts/services/`
+- Gerar copy (WhatsApp + Email) para cada lead auditada na Etapa 2,
+  mencionando sempre um ponto real da auditoria
+- Mostrar um preview da primeira lead para aprovar
+- Guardar cada copy em `~/.operacao-ia/prospecting/templates/<lead>.json`
 
 Apos o script:
 
-"Mensagens personalizadas criadas!
+"Copy personalizada gerada!
 
-Para cada segmento ({segmentos}), foram geradas:
-- 7 mensagens de WhatsApp (curtas e diretas)
-- 7 emails (formais com assunto)
+Cada lead recebeu uma mensagem de WhatsApp e Email escrita a partir da
+auditoria real do seu website — sem estatisticas inventadas.
 
 Pronto para a Etapa 5?"
 
@@ -462,6 +475,7 @@ Nos vemos na Semana 4!
 - **Pre-requisito:** Semanas 1 e 2 concluidas (config.json com phase_completed >= 2)
 - **Pasta base do aluno:** `~/.operacao-ia/`
 - **Pasta deste repositorio:** `~/zx-control-semana3/` (ou onde o aluno clonou)
-- **Apify/Firecrawl:** tokens em `~/.operacao-ia/.env` (nunca em config.json), guardados apos Etapa 2
+- **Apify/Firecrawl/Groq:** tokens em `~/.operacao-ia/.env` (nunca em config.json) — Apify/Firecrawl apos Etapa 2, Groq apos Etapa 4
 - **Playwright:** browser Chromium instalado apos Etapa 2; screenshots em `~/.operacao-ia/prospecting/audits/<lead>/`
+- **Copy personalizada:** gerada por lead via Groq (services/groq_service.py), a partir da auditoria real — nunca templates fixos com estatisticas inventadas
 - **Dashboard:** `~/.operacao-ia/prospecting/dashboards/prospecting-dashboard.html`
