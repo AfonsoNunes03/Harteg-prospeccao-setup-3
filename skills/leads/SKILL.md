@@ -20,10 +20,9 @@ O dashboard sera aberto automaticamente no browser padrao apos a atualizacao.
 ## O que o dashboard mostra
 
 - Total de leads captados
-- Status de cada lead: novo / contatado / respondeu / nao respondeu / convertido
-- Historico de disparos por canal (WhatsApp / Email)
-- Taxa de resposta e conversao
-- Ultimas atividades registradas
+- Status de cada lead: Novo / Contactado / Respondeu / Sem Interesse / Convertido
+- Score, temperatura e potencial de cada lead
+- Canal do 1o contacto (WhatsApp / Email)
 
 ## Caminho do arquivo
 

@@ -21,8 +21,8 @@ launchctl unload ~/Library/LaunchAgents/com.operacao-ia.prospecting-dashboard-re
 ### Windows
 
 ```cmd
-schtasks /delete /tn "OperacaoIA-Prospecting-Daily" /f
-schtasks /delete /tn "OperacaoIA-Dashboard-Refresh" /f
+schtasks /change /tn "OperacaoIA-Prospecting-Daily" /disable
+schtasks /change /tn "OperacaoIA-Dashboard-Refresh" /disable
 ```
 
 ## O que acontece

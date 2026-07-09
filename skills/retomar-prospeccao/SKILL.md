@@ -21,15 +21,21 @@ launchctl load ~/Library/LaunchAgents/com.operacao-ia.prospecting-dashboard-refr
 ### Windows
 
 ```cmd
-schtasks /create /tn "OperacaoIA-Prospecting-Daily" /tr "python \"%USERPROFILE%\.operacao-ia\scripts\prospecting_engine.py\" --daily" /sc daily /st 08:00 /f
-schtasks /create /tn "OperacaoIA-Dashboard-Refresh" /tr "python \"%USERPROFILE%\.operacao-ia\scripts\prospecting_engine.py\" --dashboard" /sc minute /mo 30 /f
+schtasks /change /tn "OperacaoIA-Prospecting-Daily" /enable
+schtasks /change /tn "OperacaoIA-Dashboard-Refresh" /enable
 ```
 
 ## O que acontece
 
+> **Atencao:** a partir daqui, a automacao diaria passa a ENVIAR mensagens
+> reais (WhatsApp/Email) a leads reais, todas as manhas as 08:00, sem pedir
+> confirmacao. So ativa quando estiveres pronto para contactar leads a
+> serio.
+
 - A automacao diaria das 08:00 e reativada
 - O refresh do dashboard de 30 em 30 minutos volta a funcionar
-- Na proxima execucao agendada, o motor busca novos leads e dispara
+- Na proxima execucao agendada, o motor busca novos leads, audita, gera
+  copy e envia o 1o contacto
 - Tudo funciona como antes da pausa
 
 ## Verificar se esta ativo

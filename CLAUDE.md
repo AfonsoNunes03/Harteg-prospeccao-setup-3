@@ -370,24 +370,29 @@ Nao precisa fazer nada — so verificar o dashboard.
 Execute: `python3 setup/setup_automation.py`
 
 O script vai:
-- Criar agendamento diario as 8h (LaunchAgent no macOS, Task Scheduler no Windows)
+- Criar o agendamento diario as 8h (LaunchAgent no macOS, Task Scheduler no Windows) —
+  mas deixa-o INATIVO por defeito, porque envia mensagens reais a leads reais sem
+  supervisao. So o refresh do dashboard (que nunca envia nada) fica ativo de imediato.
 - Instalar 4 skills novas (/prospectar, /leads, /pausar-prospeccao, /retomar-prospeccao)
 - Testar se o agendamento foi registrado
 
 Apos o script:
 
-"Automacao diaria configurada!
+"Automacao diaria instalada (mas ainda inativa)!
 
-Toda manha as 8h, o sistema vai:
+O agendamento das 8h esta pronto mas nao vai disparar nada ate confirmares
+com /retomar-prospeccao — a partir desse momento, todas as manhas as 8h o
+sistema vai:
 1. Buscar novos leads no APIFY
-2. Atualizar o dashboard
-3. Disparar mensagens do dia
+2. Auditar cada lead nova e gerar copy personalizada (Groq)
+3. Enviar o 1o contacto real (WhatsApp/Email)
+4. Atualizar o dashboard
 
 Novas skills instaladas:
-/prospectar            buscar e disparar agora
+/prospectar            buscar, auditar e enviar o 1o contacto agora
 /leads                 ver dashboard
-/pausar-prospeccao     pausar automacao
-/retomar-prospeccao    retomar automacao
+/pausar-prospeccao     pausar a automacao diaria
+/retomar-prospeccao    ATIVAR a automacao diaria (passa a enviar mensagens reais)
 
 Pronto para a Etapa 8?"
 
