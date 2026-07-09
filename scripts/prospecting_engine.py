@@ -7,7 +7,7 @@ Uso:
     python3 prospecting_engine.py --search
     python3 prospecting_engine.py --send
     python3 prospecting_engine.py --send --dry-run
-    python3 prospecting_engine.py --mark-responded 5585999990000
+    python3 prospecting_engine.py --mark-responded 351912345678
     python3 prospecting_engine.py --dashboard
     python3 prospecting_engine.py --daily
     python3 prospecting_engine.py --daily --limit 10
@@ -32,15 +32,18 @@ from lib import (
     DASHBOARD_HTML_PATH,
     LEADS_JSON_PATH,
     PROSPECTING_LOGS_DIR,
+    PROSPECTING_TEMPLATES_DIR,
     PROSPECTS_DB_PATH,
     ensure_structure,
+    get_env,
     load_config,
     load_profile,
     mask_phone,
     now_iso,
     open_in_browser,
+    safe_filename,
 )
-from copy_generator import get_email_subject, get_message
+from services import firecrawl_service, groq_service, playwright_service
 
 # ---------------------------------------------------------------------------
 # Importacoes opcionais (podem nao existir ainda)
@@ -156,13 +159,12 @@ def _ensure_db(conn: sqlite3.Connection) -> None:
 
 
 def _get_pending_prospects(conn: sqlite3.Connection, limit: int):
-    """Retorna prospects pendentes de envio, priorizados por score."""
+    """Retorna prospects por contactar (1o contacto ainda nao enviado),
+    priorizados por score. So um toque por lead — sem sequencia de dias."""
     return conn.execute("""
         SELECT * FROM prospects
-        WHERE current_step < 7
-          AND responded = 0
-          AND (status = 'novo' OR status = 'em_sequencia')
-        ORDER BY score DESC, current_step ASC
+        WHERE current_step = 0
+        ORDER BY score DESC
         LIMIT ?
     """, (limit,)).fetchall()
 
@@ -172,17 +174,12 @@ def _get_all_prospects(conn: sqlite3.Connection):
     return conn.execute("SELECT * FROM prospects ORDER BY score DESC").fetchall()
 
 
-def _step_col(step: int) -> str:
-    return f"step{step}_sent_at"
-
-
-def _advance_step(conn: sqlite3.Connection, prospect_id: int, step: int) -> None:
-    """Registra envio e incrementa o step atual."""
-    col = _step_col(step)
+def _advance_step(conn: sqlite3.Connection, prospect_id: int) -> None:
+    """Regista o (unico) primeiro contacto enviado a esta lead."""
     ts = now_iso()
     conn.execute(
-        f"UPDATE prospects SET {col} = ?, current_step = ?, last_sent_at = ?, status = ? WHERE id = ?",
-        (ts, step, ts, "Em Sequencia", prospect_id),
+        "UPDATE prospects SET step1_sent_at = ?, current_step = 1, updated_at = ? WHERE id = ?",
+        (ts, ts, prospect_id),
     )
     conn.commit()
 
@@ -190,23 +187,11 @@ def _advance_step(conn: sqlite3.Connection, prospect_id: int, step: int) -> None
 def _mark_responded(conn: sqlite3.Connection, phone: str) -> bool:
     """Marca um lead como respondido pelo telefone."""
     cur = conn.execute(
-        "UPDATE prospects SET responded = 1, responded_at = ?, status = 'Respondeu' WHERE phone = ?",
+        "UPDATE prospects SET responded = 1, responded_at = ? WHERE phone = ?",
         (now_iso(), phone),
     )
     conn.commit()
     return cur.rowcount > 0
-
-
-def _was_sent_recently(row: sqlite3.Row) -> bool:
-    """Verifica se o ultimo envio foi ha menos de 24h."""
-    last = row["last_sent_at"]
-    if not last:
-        return False
-    try:
-        last_dt = datetime.fromisoformat(last)
-        return datetime.now() - last_dt < timedelta(hours=24)
-    except ValueError:
-        return False
 
 
 # ---------------------------------------------------------------------------
@@ -216,6 +201,7 @@ def _was_sent_recently(row: sqlite3.Row) -> bool:
 def _http_post(url: str, payload: dict, headers: dict) -> tuple[int, dict]:
     """POST JSON via urllib. Retorna (status_code, response_dict)."""
     body = json.dumps(payload).encode("utf-8")
+    headers = {**headers, "User-Agent": "Harteg/1.0"}
     req = urllib.request.Request(url, data=body, headers=headers, method="POST")
     try:
         with urllib.request.urlopen(req, timeout=15) as resp:
@@ -240,8 +226,8 @@ def _send_whatsapp(phone: str, message: str, config: dict, dry_run: bool) -> boo
         return True
 
     # Suporta formato flat (evolution_api_url) e nested (evolution.url)
-    base_url = (config.get("evolution_api_url") or config.get("evolution", {}).get("url", "")).rstrip("/")
-    instance = config.get("evolution_instance") or config.get("evolution", {}).get("instance", "")
+    base_url = (config.get("evolution_api_url") or config.get("evolution", {}).get("base_url", "")).rstrip("/")
+    instance = config.get("evolution_instance") or config.get("evolution", {}).get("instance_name", "")
     api_key = config.get("evolution_api_key") or config.get("evolution", {}).get("api_key", "")
 
     if not all([base_url, instance, api_key]):
@@ -320,7 +306,8 @@ def _send_email(email: str, subject: str, body: str, config: dict, dry_run: bool
 # ---------------------------------------------------------------------------
 
 def action_search(config: dict, limit: int) -> None:
-    """Busca novos leads via Apify e os insere no banco."""
+    """Busca novos leads via Apify. apify_scraper.run_search() ja trata
+    normalizacao, deduplicacao por telefone e insercao no SQLite."""
     LOG.info("=== BUSCA DE LEADS (Apify) ===")
 
     if apify_run_search is None:
@@ -328,70 +315,104 @@ def action_search(config: dict, limit: int) -> None:
         return
 
     try:
-        leads = apify_run_search(config=config, limit=limit)
+        inserted = apify_run_search(config=config, limit=limit)
     except Exception as exc:
         LOG.error("Erro ao executar busca Apify: %s", exc)
         return
 
-    if not leads:
-        LOG.info("Nenhum lead novo encontrado.")
-        return
+    LOG.info("Busca concluida: %d lead(s) novo(s) inserido(s).", inserted)
 
-    conn = _get_conn()
-    _ensure_db(conn)
-    inserted = 0
 
-    for lead in leads:
-        phone = lead.get("phone", "")
-        email = lead.get("email", "")
-        business_name = lead.get("business_name", "Desconhecido")
+# ---------------------------------------------------------------------------
+# Copy personalizada por lead (Groq + auditoria real) — geracao on-demand
+# ---------------------------------------------------------------------------
 
-        # Evita duplicatas por telefone
-        if phone:
-            exists = conn.execute(
-                "SELECT id FROM prospects WHERE phone = ?", (phone,)
-            ).fetchone()
-            if exists:
-                LOG.debug("  Lead ja existe: %s (%s)", business_name, mask_phone(phone))
-                continue
+def _load_lead_copy(business_name: str):
+    """Le a copy ja gerada para esta lead (Etapa 4 ou geracao automatica
+    anterior). None se ainda nao existir ou estiver incompleta."""
+    path = PROSPECTING_TEMPLATES_DIR / f"{safe_filename(business_name)}.json"
+    if not path.exists():
+        return None
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except Exception:
+        return None
+    if not data.get("whatsapp") or not (data.get("email") or {}).get("body"):
+        return None
+    return data
 
-        conn.execute("""
-            INSERT INTO prospects
-                (business_name, phone, email, segment, location, score,
-                 temperature, potential, price, created_at, channel, source)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-        """, (
-            business_name,
-            phone,
-            email,
-            lead.get("segment", ""),
-            lead.get("location", ""),
-            float(lead.get("score", 5.0)),
-            lead.get("temperature", "frio"),
-            lead.get("potential", ""),
-            lead.get("price", "R$3.990"),
-            now_iso(),
-            lead.get("channel", "whatsapp"),
-            "apify",
-        ))
-        inserted += 1
 
-    conn.commit()
-    conn.close()
-    LOG.info("Busca concluida: %d leads inseridos.", inserted)
+def _ensure_lead_copy(row: sqlite3.Row, profile: dict):
+    """Garante que existe copy Groq real para esta lead antes do 1o contacto.
+    Leads sem website nao podem ser auditadas com dados reais — por isso nao
+    recebem copy nem sao contactadas automaticamente (regra Harteg: nunca
+    contactar sem analise real)."""
+    business_name = row["business_name"]
+
+    existing = _load_lead_copy(business_name)
+    if existing:
+        return existing
+
+    website = row["website"] if "website" in row.keys() else None
+    if not website:
+        LOG.info("  Sem website para auditar — nao gera copy automaticamente.")
+        return None
+
+    LOG.info("  Sem copy gerada — a auditar %s (%s)...", business_name, website)
+
+    firecrawl_result = {}
+    if get_env("FIRECRAWL_API_KEY"):
+        try:
+            firecrawl_result = firecrawl_service.analyze_website(website)
+        except firecrawl_service.FirecrawlError as exc:
+            LOG.warning("  Firecrawl falhou: %s", exc)
+
+    playwright_result = {}
+    try:
+        if playwright_service.is_installed():
+            playwright_result = playwright_service.audit_website(website, lead_key=business_name)
+    except Exception as exc:
+        LOG.warning("  Playwright falhou: %s", exc)
+
+    audit = {"firecrawl": firecrawl_result, "playwright": playwright_result}
+
+    try:
+        copy = groq_service.generate_lead_copy(
+            lead={"business_name": business_name, "website": website},
+            audit=audit,
+            agency_name=profile.get("agency_name", "Harteg"),
+            sender_name=profile.get("sender_name", ""),
+            price_range=profile.get("price_range", ""),
+        )
+    except groq_service.GroqError as exc:
+        LOG.warning("  Groq falhou ao gerar copy: %s", exc)
+        return None
+
+    PROSPECTING_TEMPLATES_DIR.mkdir(parents=True, exist_ok=True)
+    out_path = PROSPECTING_TEMPLATES_DIR / f"{safe_filename(business_name)}.json"
+    out_path.write_text(
+        json.dumps({"business_name": business_name, **copy}, ensure_ascii=False, indent=2),
+        encoding="utf-8",
+    )
+    LOG.info("  Copy gerada e guardada em %s", out_path)
+    return copy
 
 
 def action_send(config: dict, dry_run: bool, limit: int) -> None:
-    """Executa os disparos da fila de prospects."""
+    """Envia o 1o (e unico) contacto aos prospects ainda nao contactados,
+    usando a copy real gerada por lead via Groq (nunca templates fixos ou
+    estatisticas inventadas). Sem sequencia de dias — so um toque por lead;
+    follow-up fica manual, a partir do dashboard."""
     mode = "[DRY-RUN] " if dry_run else ""
-    LOG.info("=== %sENVIO DE MENSAGENS ===", mode)
+    LOG.info("=== %sENVIO DO 1o CONTACTO ===", mode)
 
+    profile = load_profile()
     conn = _get_conn()
     _ensure_db(conn)
     prospects = _get_pending_prospects(conn, limit)
 
     if not prospects:
-        LOG.info("Nenhum prospect pendente de envio.")
+        LOG.info("Nenhum prospect pendente de 1o contacto.")
         conn.close()
         return
 
@@ -404,17 +425,13 @@ def action_send(config: dict, dry_run: bool, limit: int) -> None:
         business_name = row["business_name"]
         phone = row["phone"] or ""
         email = row["email"] or ""
-        segment = row["segment"] or "geral"
-        current_step = row["current_step"]
-        next_step = current_step + 1
         channel = row["channel"] or "whatsapp"
 
-        LOG.info("--- Lead: %s | Step %d->%d | Canal: %s ---",
-                 business_name, current_step, next_step, channel)
+        LOG.info("--- Lead: %s | Canal: %s ---", business_name, channel)
 
-        # Verifica se ultimo envio foi ha menos de 24h
-        if _was_sent_recently(row):
-            LOG.info("  Aguardando intervalo (ultimo envio < 24h). Pulando.")
+        copy = _ensure_lead_copy(row, profile)
+        if not copy:
+            LOG.warning("  Sem copy personalizada disponivel. Pulando (sem contacto sem analise real).")
             skip_count += 1
             continue
 
@@ -423,51 +440,37 @@ def action_send(config: dict, dry_run: bool, limit: int) -> None:
             LOG.warning("  Rate limit atingido para canal '%s'. Parando.", channel)
             break
 
-        # Gera mensagem
-        lead_data = {
-            "business_name": business_name,
-            "first_name": business_name.split()[0] if business_name else "voce",
-            "segment": segment,
-            "location": row["location"] or "",
-            "price": row["price"] or "R$3.990",
-            "sender_name": config.get("sender_name", "Rafael"),
-            "agency_name": config.get("agency_name", "ZX LAB"),
-        }
-
         ok = False
 
         if channel == "whatsapp" and phone:
-            message = get_message(segment, next_step, "whatsapp", lead_data)
-            ok = _send_whatsapp(phone, message, config, dry_run)
-
+            ok = _send_whatsapp(phone, copy["whatsapp"], config, dry_run)
         elif channel == "email" and email:
-            subject = get_email_subject(segment, next_step, lead_data)
-            body = get_message(segment, next_step, "email", lead_data)
-            ok = _send_email(email, subject, body, config, dry_run)
-
+            ok = _send_email(email, copy["email"]["subject"], copy["email"]["body"], config, dry_run)
         elif phone:
             # Fallback para WhatsApp se canal indefinido mas ha telefone
-            message = get_message(segment, next_step, "whatsapp", lead_data)
-            ok = _send_whatsapp(phone, message, config, dry_run)
-
+            ok = _send_whatsapp(phone, copy["whatsapp"], config, dry_run)
+        elif email:
+            ok = _send_email(email, copy["email"]["subject"], copy["email"]["body"], config, dry_run)
         else:
-            LOG.warning("  Lead sem contato valido (phone/email). Pulando.")
+            LOG.warning("  Lead sem contacto valido (phone/email). Pulando.")
             skip_count += 1
             continue
 
         if ok:
             if not dry_run:
-                _advance_step(conn, pid, next_step)
+                _advance_step(conn, pid)
                 record_send(channel=channel)  # incrementa contador diario do rate limiter
             sent_count += 1
-            LOG.info("  Enviado com sucesso. Step %d registrado.", next_step)
+            LOG.info("  1o contacto enviado.")
         else:
-            LOG.error("  Falha no envio. Step nao incrementado.")
+            LOG.error("  Falha no envio.")
 
-        # Delay aleatorio entre envios
-        delay = get_delay(channel=channel)
-        LOG.debug("  Aguardando %.1fs antes do proximo envio...", delay)
-        time.sleep(delay)
+        # Delay aleatorio entre envios reais (dry-run nao precisa — nao ha
+        # rate limit real a respeitar quando nada e mesmo enviado)
+        if not dry_run:
+            delay = get_delay(channel=channel)
+            LOG.debug("  Aguardando %.1fs antes do proximo envio...", delay)
+            time.sleep(delay)
 
     conn.close()
     LOG.info("=== Resultado: %d enviados | %d pulados ===", sent_count, skip_count)
@@ -516,20 +519,20 @@ select.status-select{background:var(--bg3);color:var(--text);border:1px solid va
   <div class="card green"><div class="clabel">Quentes</div><div class="cval" id="c-quente">-</div></div>
   <div class="card yellow"><div class="clabel">Mornos</div><div class="cval" id="c-morno">-</div></div>
   <div class="card"><div class="clabel">Frios</div><div class="cval" id="c-frio">-</div></div>
-  <div class="card"><div class="clabel">Em Sequencia</div><div class="cval" id="c-seq">-</div></div>
+  <div class="card"><div class="clabel">Contactados</div><div class="cval" id="c-seq">-</div></div>
   <div class="card green"><div class="clabel">Responderam</div><div class="cval" id="c-resp">-</div></div>
 </div>
 <table id="leads-table">
   <thead><tr>
     <th>#</th><th>Nome</th><th>Segmento</th><th>Telefone</th><th>Email</th>
-    <th>Score</th><th>Temperatura</th><th>Potencial</th><th>Step</th><th>Status</th>
+    <th>Score</th><th>Temperatura</th><th>Potencial</th><th>Contacto</th><th>Status</th>
   </tr></thead>
   <tbody id="leads-tbody"></tbody>
 </table>
 <script>
 const LEADS_DATA = __LEADS_JSON__;
 const STATUS_KEY = 'prospecting_status';
-const STATUS_OPTIONS = ['Novo','Em Sequencia','Respondeu','Sem Interesse','Convertido'];
+const STATUS_OPTIONS = ['Novo','Contactado','Respondeu','Sem Interesse','Convertido'];
 function loadStatuses(){try{return JSON.parse(localStorage.getItem(STATUS_KEY)||'{}');}catch(e){return{};}}
 function saveStatus(id,value){const all=loadStatuses();all[id]=value;localStorage.setItem(STATUS_KEY,JSON.stringify(all));}
 function maskPhone(p){if(!p)return'-';const s=String(p);return s.length>=10?s.slice(0,4)+'***'+s.slice(-3):s;}
@@ -545,12 +548,12 @@ function tempBadge(t){const v=(t||'').toLowerCase();if(v==='quente')return'<span
   sorted.forEach((lead,idx)=>{
     const id=lead.phone||idx;
     const cur=statuses[id]||lead.status||'Novo';
-    if(cur==='Em Sequencia')totals.seq++;
+    if(cur==='Contactado')totals.seq++;
     if(cur==='Respondeu')totals.resp++;
-    const step=lead.current_step||0;
+    const contactado=(lead.current_step||0)>0;
     const opts=STATUS_OPTIONS.map(o=>`<option value="${o}"${o===cur?' selected':''}>${o}</option>`).join('');
     const tr=document.createElement('tr');
-    tr.innerHTML=`<td>${idx+1}</td><td style="font-weight:600">${lead.business_name||'-'}</td><td><span class="seg">${lead.segment||'-'}</span></td><td>${maskPhone(lead.phone)}</td><td style="color:var(--muted)">${lead.email||'-'}</td><td><span class="score ${scoreClass(lead.score||0)}">${lead.score||0}</span></td><td>${tempBadge(lead.temperature)}</td><td style="color:var(--muted);font-size:12px">${lead.potential||'-'}</td><td><span class="step-badge">${step}/7</span></td><td><select class="status-select" onchange="saveStatus('${id}',this.value)">${opts}</select></td>`;
+    tr.innerHTML=`<td>${idx+1}</td><td style="font-weight:600">${lead.business_name||'-'}</td><td><span class="seg">${lead.segment||'-'}</span></td><td>${maskPhone(lead.phone)}</td><td style="color:var(--muted)">${lead.email||'-'}</td><td><span class="score ${scoreClass(lead.score||0)}">${lead.score||0}</span></td><td>${tempBadge(lead.temperature)}</td><td style="color:var(--muted);font-size:12px">${lead.potential||'-'}</td><td><span class="step-badge">${contactado?'Contactado':'Por contactar'}</span></td><td><select class="status-select" onchange="saveStatus('${id}',this.value)">${opts}</select></td>`;
     tbody.appendChild(tr);
   });
   document.getElementById('c-total').textContent=sorted.length;
@@ -596,12 +599,15 @@ def action_dashboard(config: dict) -> None:
 
     leads = []
     for row in rows:
-        last_sent = row["last_sent_at"] or ""
-        status = row["status"] or "novo"
-        if row["responded"]:
-            status = "respondeu"
-        elif row["current_step"] >= 7:
-            status = "sequencia_concluida"
+        last_sent = row["step1_sent_at"] or ""
+        if row["converted"]:
+            status = "Convertido"
+        elif row["responded"]:
+            status = "Respondeu"
+        elif (row["current_step"] or 0) > 0:
+            status = "Contactado"
+        else:
+            status = "Novo"
 
         leads.append({
             "business_name": row["business_name"],

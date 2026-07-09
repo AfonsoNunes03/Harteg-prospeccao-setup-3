@@ -101,7 +101,7 @@ def run_questionnaire():
     # 6. Faixa de preco
     print()
     print("  6/10 — Faixa de preco do servico")
-    print("  Exemplos: R$500/mes, R$2.000 a R$5.000, a partir de R$997")
+    print("  Exemplos: 497 EUR, 997 EUR a 2500 EUR, a partir de 497 EUR")
     price_range = ask("Faixa de preco")
     while not price_range:
         print("  Campo obrigatorio. Informe a faixa de preco.")

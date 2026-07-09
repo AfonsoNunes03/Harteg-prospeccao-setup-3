@@ -241,7 +241,7 @@ def map_item_to_lead(item: dict, segment: str, location: str) -> dict:
 
 def start_apify_run(token: str, query: str, limit: int, logger: logging.Logger) -> str:
     logger.info("Iniciando APIFY run: query='%s', limit=%d", query, limit)
-    run_id = apify_service.start_run(query, limit, token=token, country_code="pt", language="pt")
+    run_id = apify_service.start_run(query, limit, token=token, country_code="pt", language="pt-PT")
     logger.info("Run iniciado: %s", run_id)
     return run_id
 
@@ -420,7 +420,12 @@ def run_search(config: dict, limit: int = 20, segment: str = "", location: str =
 
     profile = load_profile()
     segment  = segment  or profile.get("default_segment", "") or (profile.get("target_segments") or [""])[0]
-    location = location or profile.get("default_location", "") or profile.get("target_location", "")
+    if not location:
+        location = profile.get("default_location", "") or profile.get("target_location", "")
+        # target_location pode ser uma lista de cidades separadas por virgula
+        # (rollout geografico faseado) — a Apify espera uma unica localidade
+        # por pesquisa, por isso usamos sempre a primeira desta lista.
+        location = location.split(",")[0].strip() if location else ""
 
     if not segment or not location:
         logger.error("segment e location sao obrigatorios para a busca")

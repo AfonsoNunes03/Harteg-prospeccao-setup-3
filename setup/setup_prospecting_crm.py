@@ -102,7 +102,7 @@ select.status-select{{background:var(--bg3);color:var(--text);border:1px solid v
   <div class="card green"><div class="clabel">Quentes</div><div class="cval" id="c-quente">-</div></div>
   <div class="card yellow"><div class="clabel">Mornos</div><div class="cval" id="c-morno">-</div></div>
   <div class="card"><div class="clabel">Frios</div><div class="cval" id="c-frio">-</div></div>
-  <div class="card"><div class="clabel">Em Sequencia</div><div class="cval" id="c-seq">-</div></div>
+  <div class="card"><div class="clabel">Contactados</div><div class="cval" id="c-seq">-</div></div>
   <div class="card green"><div class="clabel">Responderam</div><div class="cval" id="c-resp">-</div></div>
 </div>
 
@@ -120,7 +120,7 @@ select.status-select{{background:var(--bg3);color:var(--text);border:1px solid v
       <th>Score</th>
       <th>Temperatura</th>
       <th>Potencial</th>
-      <th>Step</th>
+      <th>Contacto</th>
       <th>Status</th>
     </tr>
   </thead>
@@ -130,7 +130,7 @@ select.status-select{{background:var(--bg3);color:var(--text);border:1px solid v
 <script>
 // Status persisted in localStorage
 const STATUS_KEY = 'prospecting_status';
-const STATUS_OPTIONS = ['Novo','Em Sequencia','Respondeu','Sem Interesse','Convertido'];
+const STATUS_OPTIONS = ['Novo','Contactado','Respondeu','Sem Interesse','Convertido'];
 
 function loadStatuses() {{
   try {{ return JSON.parse(localStorage.getItem(STATUS_KEY) || '{{}}'); }}
@@ -180,11 +180,10 @@ function renderLeads(leads) {{
   sorted.forEach((lead, idx) => {{
     const id = lead.id || lead.phone || idx;
     const currentStatus = statuses[id] || lead.status || 'Novo';
-    if (currentStatus === 'Em Sequencia') totals.seq++;
+    if (currentStatus === 'Contactado') totals.seq++;
     if (currentStatus === 'Respondeu') totals.resp++;
 
-    const stepTotal = lead.step_total || 7;
-    const stepCurrent = lead.current_step || 0;
+    const contactado = (lead.current_step || 0) > 0;
 
     const options = STATUS_OPTIONS.map(opt =>
       `<option value="${{opt}}"${{opt === currentStatus ? ' selected' : ''}}>${{opt}}</option>`
@@ -200,7 +199,7 @@ function renderLeads(leads) {{
       <td><span class="score ${{scoreClass(lead.score||0)}}">${{lead.score||0}}</span></td>
       <td>${{tempBadge(lead.temperature)}}</td>
       <td style="color:var(--muted);font-size:12px">${{lead.potential || '-'}}</td>
-      <td><span class="step-badge">${{stepCurrent}}/${{stepTotal}}</span></td>
+      <td><span class="step-badge">${{contactado ? 'Contactado' : 'Por contactar'}}</span></td>
       <td>
         <select class="status-select" onchange="saveStatus('${{id}}', this.value)">
           ${{options}}
@@ -263,7 +262,7 @@ def load_real_leads():
         elif row["responded"]:
             status = "Respondeu"
         elif (row["current_step"] or 0) > 0:
-            status = "Em Sequencia"
+            status = "Contactado"
         leads.append({
             "id": row["phone"] or row["business_name"],
             "business_name": row["business_name"],
@@ -274,7 +273,6 @@ def load_real_leads():
             "temperature": row["temperature"] or "frio",
             "potential": row["potential"] or "",
             "current_step": row["current_step"] or 0,
-            "step_total": 7,
             "status": status,
         })
     return leads

@@ -172,8 +172,14 @@ def open_in_browser(filepath):
         subprocess.run(["xdg-open", path_str])
 
 
+def safe_filename(name):
+    """Converte um nome de negocio num nome de ficheiro seguro (usado para
+    guardar/ler a copy Groq de cada lead em PROSPECTING_TEMPLATES_DIR)."""
+    return "".join(c if c.isalnum() else "_" for c in name).strip("_") or "lead"
+
+
 def mask_phone(phone):
-    """Mascara telefone: 5585***689"""
+    """Mascara telefone: 3519***689"""
     if len(phone) >= 10:
         return phone[:4] + "***" + phone[-3:]
     return phone

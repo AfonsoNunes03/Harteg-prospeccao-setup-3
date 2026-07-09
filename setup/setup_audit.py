@@ -57,7 +57,7 @@ REQUIRED_SCRIPTS = [
     "prospecting_engine.py",
     "apify_scraper.py",
     "rate_limiter.py",
-    "copy_generator.py",
+    "services/groq_service.py",
 ]
 
 

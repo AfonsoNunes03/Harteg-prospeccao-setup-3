@@ -9,7 +9,7 @@
 > - Robo APIFY buscando leads do seu nicho automaticamente
 > - Dashboard visual com analise de potencial de cada lead
 > - Disparos automaticos de WhatsApp (30/dia) e Email (200/dia)
-> - Sequencia de 7 dias personalizada por segmento
+> - Copy 100% personalizada por lead (IA + auditoria real do website, nunca templates fixos)
 > - Tudo rodando no piloto automatico toda manha
 >
 > Quando estiver pronto, digite: **INICIAR SETUP SEMANA 3**"
@@ -308,18 +308,21 @@ Pronto para a Etapa 6?"
 
 ---
 
-## Etapa 6 — Motor de Campanhas (Disparo Automatizado)
+## Etapa 6 — Motor de Campanhas (1o Contacto Automatizado)
 
 `[██████░░░░] Etapa 6 de 9`
 
 ### O que e
-O coracao da prospeccao — decide quando e para quem enviar cada mensagem, respeitando os limites.
+O coracao da prospeccao — decide a quem enviar o primeiro contacto, respeitando os limites diarios.
 
 ### Para que serve
-Todo dia de manha, verifica quem precisa receber mensagem, respeita 30 WhatsApp e 200 email por dia, e dispara sozinho.
+Para cada lead nova, audita o website (Firecrawl + Playwright), gera copy 100% personalizada via IA
+(Groq, com base na auditoria real — nunca templates fixos nem estatisticas inventadas) e envia o
+1o contacto (WhatsApp ou Email). So um toque por lead: sem sequencia automatica de dias — o
+follow-up e sempre manual, a partir do dashboard, para manter o tom consultivo e nunca soar a spam.
 
 ### Como voce vai usar no dia-a-dia
-Automatico. So verifica o dashboard para ver resultados.
+Automatico. So verifica o dashboard para ver resultados e decide o follow-up manualmente.
 
 ### Pronto para instalar?
 > Aguarde o aluno confirmar antes de executar.
@@ -328,8 +331,8 @@ Automatico. So verifica o dashboard para ver resultados.
 Execute: `python3 setup/setup_campaign_engine.py`
 
 O script vai:
-- Instalar o motor de campanhas com todas as flags
-- Testar em modo dry-run (simula sem enviar)
+- Instalar o motor de campanhas e os servicos (Apify, Firecrawl, Playwright, Groq) com todas as flags
+- Testar em modo dry-run (simula o 1o contacto sem enviar nada)
 - Mostrar preview do que seria enviado
 
 Apos o script:
@@ -338,7 +341,7 @@ Apos o script:
 
 Comandos disponiveis:
 --search    buscar novos leads
---send      executar disparos
+--send      enviar o 1o contacto (audita + gera copy Groq automaticamente se faltar)
 --dry-run   simular sem enviar
 --dashboard regenerar dashboard
 --daily     busca + disparo (para automacao)
@@ -453,7 +456,7 @@ O que voce tem agora:
 - Perfil de prospeccao configurado ({segmentos} em {cidade})
 - APIFY buscando leads automaticamente
 - {N} leads ja encontrados e prontos
-- Sequencia de 7 dias personalizada por segmento
+- Copy 100% personalizada por lead (IA + auditoria real, nunca templates fixos)
 - Rate Limiter protegendo seu WhatsApp (30/dia)
 - Disparos de Email configurados (200/dia)
 - Dashboard de prospeccao com analise de potencial

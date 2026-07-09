@@ -27,6 +27,7 @@ from lib import (
     get_env,
     load_profile,
     mark_checkpoint,
+    safe_filename,
     save_env_var,
 )
 from services import groq_service
@@ -114,10 +115,6 @@ def load_enriched_leads():
         return json.loads(ENRICHED_LEADS_PATH.read_text(encoding="utf-8"))
     except Exception:
         return []
-
-
-def safe_filename(name):
-    return "".join(c if c.isalnum() else "_" for c in name).strip("_") or "lead"
 
 
 def generate_copy_for_leads(enriched_leads, profile):

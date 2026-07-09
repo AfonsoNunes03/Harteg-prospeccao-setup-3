@@ -13,11 +13,17 @@ SCRIPT_DIR = Path(__file__).resolve().parent
 ROOT_DIR = SCRIPT_DIR.parent
 sys.path.insert(0, str(ROOT_DIR / "scripts"))
 from lib import (
-    PLATFORM,
     SCRIPTS_DIR,
     ensure_structure,
     mark_checkpoint,
 )
+
+SERVICES_TO_COPY = [
+    "apify_service.py",
+    "firecrawl_service.py",
+    "playwright_service.py",
+    "groq_service.py",
+]
 
 
 # ---------------------------------------------------------------------------
@@ -41,13 +47,18 @@ def explain_engine():
     print("  O prospecting_engine.py e o cerebro da sua operacao de vendas.")
     print("  Ele faz tudo automaticamente:\n")
     print("    1. BUSCA leads qualificados no mercado via APIFY (scraper)")
-    print("    2. GERA copys personalizadas para cada lead (nome, nicho, cidade)")
-    print("    3. DISPARA mensagens via WhatsApp (Evolution API) e Email (Resend)")
+    print("    2. AUDITA o website de cada lead (Firecrawl + Playwright) e GERA")
+    print("       copy 100% personalizada via IA (Groq) — nunca templates fixos")
+    print("       nem estatisticas inventadas")
+    print("    3. DISPARA o 1o contacto via WhatsApp (Evolution API) ou Email")
+    print("       (Resend) — um unico toque por lead; follow-up fica manual,")
+    print("       a partir do dashboard")
     print("    4. CONTROLA limites para evitar bloqueio (rate limiter integrado)")
     print("    5. REGISTRA cada acao no banco de dados (prospects.db)")
     print("    6. ATUALIZA o dashboard HTML com status em tempo real\n")
-    print("  Resultado: voce acorda todo dia com novos leads sendo abordados,")
-    print("  respostas registradas e um painel visual para acompanhar tudo.\n")
+    print("  Resultado: voce acorda todo dia com novos leads auditados e")
+    print("  contactados com uma mensagem real, e um painel visual para")
+    print("  acompanhar tudo.\n")
 
 
 # ---------------------------------------------------------------------------
@@ -56,9 +67,9 @@ def explain_engine():
 
 SCRIPTS_TO_COPY = [
     "prospecting_engine.py",
-    "copy_generator.py",
     "apify_scraper.py",
     "rate_limiter.py",
+    "lib.py",
 ]
 
 
@@ -68,8 +79,10 @@ def install_scripts():
     ensure_structure()
     SCRIPTS_DIR.mkdir(parents=True, exist_ok=True)
 
+    # Copia sempre a versao mais recente (nunca "pula se ja existe") — o
+    # motor e os servicos evoluem com correcoes, e uma copia desatualizada
+    # em ~/.operacao-ia/scripts/ silenciosamente manteria bugs ja corrigidos.
     copied = []
-    skipped = []
     missing = []
 
     for script_name in SCRIPTS_TO_COPY:
@@ -81,25 +94,22 @@ def install_scripts():
             print(f"  [aviso] {script_name} nao encontrado em scripts/ — pulando.")
             continue
 
-        if dest.exists():
-            # Sempre atualiza o engine principal; pula os auxiliares se ja existem
-            if script_name == "prospecting_engine.py":
-                shutil.copy2(src, dest)
-                copied.append(script_name)
-                print(f"  [atualizado] {script_name} → {dest}")
-            else:
-                skipped.append(script_name)
-                print(f"  [ja existe]  {script_name} em {dest}")
-        else:
-            shutil.copy2(src, dest)
-            copied.append(script_name)
-            print(f"  [copiado]    {script_name} → {dest}")
+        shutil.copy2(src, dest)
+        copied.append(script_name)
+        print(f"  [atualizado] {script_name} → {dest}")
+
+    services_src = ROOT_DIR / "scripts" / "services"
+    services_dest = SCRIPTS_DIR / "services"
+    if services_src.exists():
+        shutil.copytree(services_src, services_dest, dirs_exist_ok=True)
+        print(f"  [atualizado] services/ ({', '.join(SERVICES_TO_COPY)}) → {services_dest}")
+        copied.append("services/")
+    else:
+        missing.append("services/")
 
     print()
     if copied:
-        print(f"  Scripts instalados: {', '.join(copied)}")
-    if skipped:
-        print(f"  Scripts ja presentes: {', '.join(skipped)}")
+        print(f"  Scripts instalados/atualizados: {', '.join(copied)}")
     if missing:
         print(f"  Scripts ausentes no repo: {', '.join(missing)}")
         print("  (serao criados nas proximas etapas do curso)\n")
@@ -121,14 +131,14 @@ def run_dry_run():
         print("  O dry-run sera possivel apos instalar o script nas proximas aulas.\n")
         return
 
-    print(f"  Executando: python3 {engine_path} --dry-run\n")
+    print(f"  Executando: python3 {engine_path} --send --dry-run --limit 3\n")
     print("  " + "-" * 55)
 
     result = subprocess.run(
-        [sys.executable, str(engine_path), "--dry-run"],
+        [sys.executable, str(engine_path), "--send", "--dry-run", "--limit", "3"],
         capture_output=True,
         text=True,
-        timeout=60,
+        timeout=120,
     )
 
     if result.stdout:
@@ -156,8 +166,8 @@ def show_flags():
 
     flags = [
         ("--search",              "Busca novos leads via APIFY (sem disparar)"),
-        ("--send",                "Executa disparos (WhatsApp + Email)"),
-        ("--dry-run",             "Simula todo o fluxo sem enviar nada"),
+        ("--send",                "Envia o 1o contacto (audita + gera copy Groq se faltar)"),
+        ("--dry-run",             "Usa junto de --send/--daily: simula sem enviar nada"),
         ("--mark-responded PHONE","Marca lead como 'respondeu' pelo telefone"),
         ("--dashboard",           "Regenera leads.json + abre dashboard no browser"),
         ("--daily",               "search + send + dashboard (para automacao diaria)"),
@@ -172,11 +182,11 @@ def show_flags():
 
     print("  Exemplos de uso direto:")
     engine = "python3 ~/.operacao-ia/scripts/prospecting_engine.py"
-    print(f"    {engine} --dry-run")
+    print(f"    {engine} --send --dry-run")
     print(f"    {engine} --search --limit 10")
     print(f"    {engine} --send --limit 5")
     print(f"    {engine} --daily")
-    print(f"    {engine} --mark-responded 5585991234567")
+    print(f"    {engine} --mark-responded 351912345678")
     print(f"    {engine} --dashboard\n")
 
 
