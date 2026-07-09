@@ -1,7 +1,8 @@
 # ZX Control — Semana 3: Prospeccao Automatizada
 
 Sistema de prospeccao automatizada de leads via WhatsApp e email,
-integrado com APIFY, Evolution API e Resend.
+integrado com Apify (busca), Firecrawl (analise de websites), Playwright
+(auditoria visual/tecnica), Evolution API e Resend.
 
 ---
 
@@ -9,7 +10,8 @@ integrado com APIFY, Evolution API e Resend.
 
 - Semanas 1 e 2 do ZX Control concluidas
 - `~/.operacao-ia/config/config.json` configurado
-- Chaves de API: APIFY, Evolution API (WhatsApp), Resend (email)
+- Chaves de API: Apify, Firecrawl, Evolution API (WhatsApp), Resend (email)
+  — Apify e Firecrawl ficam em `~/.operacao-ia/.env` (nunca em config.json)
 
 ---
 
@@ -34,7 +36,9 @@ O assistente vai guiar voce pelas 9 etapas de configuracao.
 ## O que e instalado
 
 - Motor de prospeccao (prospecting_engine.py)
-- Scraper APIFY para coleta de leads (apify_scraper.py)
+- Scraper Apify para coleta de leads no Google Maps (apify_scraper.py)
+- Servicos isolados em `scripts/services/`: Apify, Firecrawl (analise de
+  websites) e Playwright (screenshots e auditoria visual/tecnica)
 - Rate limiter de disparos (rate_limiter.py)
 - Gerador de copies personalizado (copy_generator.py)
 - Dashboard HTML de acompanhamento
@@ -58,14 +62,22 @@ O assistente vai guiar voce pelas 9 etapas de configuracao.
 ## Estrutura de arquivos
 
     zx-control-semana3/
-    |-- CLAUDE.md              Instrucoes do projeto para o Claude
-    |-- README.md              Este arquivo
+    |-- CLAUDE.md                      Instrucoes do projeto para o Claude
+    |-- README.md                      Este arquivo
+    |-- .env.example                   Template das variaveis de ambiente (sem valores reais)
     |-- setup/
-    |   |-- setup_audit.py    Etapa 8: auditoria tecnica (13 checks)
-    |   |-- setup_final_s3.py Etapa 9: finalizacao e primeira busca
+    |   |-- setup_prospecting_engine.py  Etapa 2: Apify + Firecrawl + Playwright
+    |   |-- setup_audit.py             Etapa 8: auditoria tecnica (13 checks)
+    |   |-- setup_final_s3.py          Etapa 9: finalizacao e primeira busca
     |-- scripts/
-    |   |-- lib.py            Utilitarios e constantes compartilhados
+    |   |-- lib.py                     Utilitarios, constantes e loader do .env
+    |   |-- apify_scraper.py           Busca, pontua e guarda leads no SQLite
+    |   |-- services/
+    |       |-- apify_service.py       Cliente isolado da API Apify
+    |       |-- firecrawl_service.py   Cliente isolado da API Firecrawl
+    |       |-- playwright_service.py  Auditoria visual/tecnica (screenshots, sinais)
     |-- docs/
         |-- visao-geral.md    Arquitetura e fluxo do sistema
 
-Dados e scripts ficam em: ~/.operacao-ia/
+Dados e scripts (incluindo o `.env` real, com os tokens) ficam em:
+~/.operacao-ia/

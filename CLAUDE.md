@@ -107,38 +107,75 @@ Pronto para a Etapa 2?"
 
 ---
 
-## Etapa 2 — APIFY (Busca de Leads na Internet)
+## Etapa 2 — Motor de Prospecao e Auditoria Inicial (Apify + Firecrawl + Playwright)
 
 `[██░░░░░░░░] Etapa 2 de 9`
 
 ### O que e
-Um robo que pesquisa na internet — entra no Google Maps e sites de busca para encontrar empresas do seu nicho, com telefone e email.
+A base do pipeline completo de prospecao, com 3 ferramentas isoladas que
+trabalham em conjunto:
+- **Apify** — encontra leads (Google Maps / listagens publicas): nome,
+  telefone, email, website, avaliacoes.
+- **Firecrawl** — analisa o conteudo dos websites encontrados: transforma a
+  pagina em texto limpo e identifica servicos, CTAs, problemas de copy e
+  oportunidades de melhoria.
+- **Playwright** — testa visual e tecnicamente os websites: screenshots
+  desktop/mobile, deteta botoes de contacto, WhatsApp, formularios e erros
+  visiveis basicos.
+
+Esta etapa so recolhe, analisa e audita — **nao dispara nenhuma mensagem**.
+O disparo so acontece muito mais tarde (Etapa 6), sempre com aprovacao humana.
 
 ### Para que serve
-Em vez de passar horas pesquisando manualmente, o robo faz em minutos e entrega uma lista pronta.
+Em vez de passar horas a pesquisar e a avaliar negocios manualmente, o motor
+faz a recolha e a auditoria inicial em minutos, e entrega uma base de leads
+com contexto suficiente para os agentes de IA gerarem diagnostico, score e
+copy personalizada nas etapas seguintes.
 
 ### Como voce vai usar no dia-a-dia
-Toda manha a automacao roda o APIFY para buscar novos leads. Tambem pode rodar manualmente.
+Toda a manha a automacao roda o Apify para buscar novos leads e o Firecrawl/
+Playwright para os analisar. Tambem pode rodar manualmente.
+
+### Subtarefas desta etapa
+1. Criar conta Apify e inserir API Token
+2. Criar conta Firecrawl e inserir API Key
+3. Instalar/configurar o Playwright (browser Chromium)
+4. Instalar os 3 servicos (`services/apify_service.py`,
+   `services/firecrawl_service.py`, `services/playwright_service.py`) em
+   `~/.operacao-ia/scripts/`, para a automacao diaria
+5. Primeiro teste com 10 leads reais
+6. Auditoria (Firecrawl + Playwright) de ate 2 leads com website
+7. Guardar os resultados em `prospects.db` e num JSON de diagnostico para o
+   Dashboard (Etapa 5)
 
 ### Pronto para instalar?
 > Aguarde o aluno confirmar antes de executar.
-> Antes de executar, diga: "Voce vai precisar de uma conta no APIFY (gratuita). Acesse apify.com e crie sua conta, depois va em Settings > Integrations para copiar seu API Token."
+> Antes de executar, diga: "Vais precisar de duas contas gratuitas — Apify
+> (apify.com, depois Settings > Integrations para o API Token) e Firecrawl
+> (firecrawl.dev, API Key no dashboard). O Playwright instala-se sozinho
+> (pode descarregar um browser, ~150-300MB)."
 
 ### Instalacao
-Execute: `python3 setup/setup_apify.py`
+Execute: `python3 setup/setup_prospecting_engine.py`
 
 O script vai:
-- Pedir APIFY API Token
-- Configurar busca para os segmentos do aluno
-- Fazer busca de teste com 5 leads
-- Mostrar leads encontrados com nome, telefone, email, rating
+- Pedir o APIFY_API_TOKEN e o FIRECRAWL_API_KEY (guardados em
+  `~/.operacao-ia/.env`, nunca em `config.json` nem no codigo)
+- Verificar/instalar o Playwright e o Chromium se necessario
+- Copiar os 3 servicos e os scripts de prospecao para
+  `~/.operacao-ia/scripts/`
+- Fazer uma busca de teste com 10 leads
+- Analisar (Firecrawl) e auditar visualmente (Playwright) ate 2 leads com
+  website, e mostrar o resultado
 
 Apos o script:
 
-"APIFY configurado!
+"Motor de prospecao e auditoria configurado!
 
-O robo ja encontrou {N} leads de teste do seu nicho.
-A partir de agora, ele vai buscar novos leads automaticamente toda manha.
+O robo ja encontrou {N} leads de teste do teu nicho, e ja analisou o
+conteudo e o website de algumas delas.
+A partir de agora, ele vai buscar e analisar novos leads automaticamente
+todas as manhas.
 
 Pronto para a Etapa 3?"
 
@@ -425,5 +462,6 @@ Nos vemos na Semana 4!
 - **Pre-requisito:** Semanas 1 e 2 concluidas (config.json com phase_completed >= 2)
 - **Pasta base do aluno:** `~/.operacao-ia/`
 - **Pasta deste repositorio:** `~/zx-control-semana3/` (ou onde o aluno clonou)
-- **APIFY:** Token no config.json apos Etapa 2
+- **Apify/Firecrawl:** tokens em `~/.operacao-ia/.env` (nunca em config.json), guardados apos Etapa 2
+- **Playwright:** browser Chromium instalado apos Etapa 2; screenshots em `~/.operacao-ia/prospecting/audits/<lead>/`
 - **Dashboard:** `~/.operacao-ia/prospecting/dashboards/prospecting-dashboard.html`

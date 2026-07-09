@@ -5,6 +5,7 @@ Adaptado de lib.py da Semana 2, com paths de prospeccao.
 """
 
 import json
+import os
 import platform
 from datetime import datetime
 from pathlib import Path
@@ -13,6 +14,16 @@ from pathlib import Path
 PLATFORM = platform.system()  # "Darwin", "Windows", "Linux"
 
 BASE_DIR = Path.home() / ".operacao-ia"
+
+# .env de variaveis de ambiente (tokens de servicos: Apify, Firecrawl, etc.).
+# Fica em BASE_DIR (~/.operacao-ia/.env), NAO na pasta do repositorio: os
+# scripts deste produto sao copiados para ~/.operacao-ia/scripts/ e correm
+# dali (LaunchAgents, automacao diaria), onde um .env relativo ao repositorio
+# nao seria encontrado. Guardar aqui garante o mesmo caminho quer o script
+# corra a partir do repo (setup interativo) quer da copia instalada.
+# Nunca vai para o git (fica fora da pasta do repositorio) e nunca e escrito
+# em config.json.
+ENV_PATH = BASE_DIR / ".env"
 CONFIG_PATH = BASE_DIR / "config" / "config.json"
 CHECKPOINT_PATH = BASE_DIR / "config" / "week3_checkpoint.json"
 DATA_DIR = BASE_DIR / "data"
@@ -58,6 +69,53 @@ def load_config():
 def save_config(config):
     CONFIG_PATH.parent.mkdir(parents=True, exist_ok=True)
     CONFIG_PATH.write_text(json.dumps(config, ensure_ascii=False, indent=2), encoding="utf-8")
+
+
+# ---------------------------------------------------------------------------
+# .env do projeto (tokens de servicos externos: Apify, Firecrawl, etc.)
+# Formato simples KEY=VALUE, sem dependencias externas (sem python-dotenv).
+# Nunca guardar estes tokens em config.json — o .env fica so no projeto,
+# gitignored, e e escrito automaticamente pelos scripts de setup.
+# ---------------------------------------------------------------------------
+
+def _parse_dotenv(path):
+    values = {}
+    if not path.exists():
+        return values
+    for line in path.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, _, value = line.partition("=")
+        values[key.strip()] = value.strip().strip('"').strip("'")
+    return values
+
+
+def load_dotenv():
+    """Le o .env do projeto e injeta as chaves em os.environ (sem sobrepor
+    variaveis ja definidas no ambiente real, que tem sempre prioridade)."""
+    for key, value in _parse_dotenv(ENV_PATH).items():
+        os.environ.setdefault(key, value)
+    return _parse_dotenv(ENV_PATH)
+
+
+def get_env(key, default=""):
+    """Le uma variavel: primeiro do ambiente real, depois do .env do projeto."""
+    if key in os.environ:
+        return os.environ[key]
+    return _parse_dotenv(ENV_PATH).get(key, default)
+
+
+def save_env_var(key, value):
+    """Escreve/atualiza uma variavel no .env do projeto, preservando as
+    restantes linhas. Cria o ficheiro se nao existir."""
+    values = _parse_dotenv(ENV_PATH)
+    values[key] = value
+    lines = [f"{k}={v}" for k, v in values.items()]
+    ENV_PATH.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    os.environ[key] = value
+    if PLATFORM != "Windows":
+        os.chmod(ENV_PATH, 0o600)
 
 
 def load_checkpoint():

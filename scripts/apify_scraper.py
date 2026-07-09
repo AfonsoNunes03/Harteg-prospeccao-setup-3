@@ -10,30 +10,22 @@ import logging
 import re
 import sqlite3
 import sys
-import time
-import urllib.request
-import urllib.error
-from datetime import datetime
 from pathlib import Path
 
-# Garante que lib.py seja encontrado mesmo quando copiado para ~/.operacao-ia/scripts/
+# Garante que lib.py e services/ sejam encontrados mesmo quando copiado
+# para ~/.operacao-ia/scripts/ (a copia inclui a subpasta services/).
 sys.path.insert(0, str(Path(__file__).parent))
 
 from lib import (
-    PLATFORM,
     PROSPECTS_DB_PATH,
     PROSPECTING_LOGS_DIR,
+    get_env,
     load_config,
     load_profile,
     ensure_structure,
-    now_iso,
     mask_phone,
 )
-
-APIFY_ACTOR_ID = "nwua9Gu5YrADL7ZDj"
-APIFY_BASE_URL = "https://api.apify.com/v2"
-POLL_INTERVAL = 5       # segundos entre verificacoes de status
-POLL_TIMEOUT = 300      # 5 minutos maximos de espera
+from services import apify_service
 
 # ---------------------------------------------------------------------------
 # Logging
@@ -137,15 +129,15 @@ def insert_lead(conn: sqlite3.Connection, lead: dict) -> bool:
 # ---------------------------------------------------------------------------
 
 def normalize_phone(raw: str):
-    """Remove nao-digitos, garante codigo +55, 12-13 digitos total."""
+    """Remove nao-digitos, garante indicativo +351 (Portugal), 12 digitos no total."""
     if not raw:
         return None
     digits = re.sub(r"\D", "", raw)
     if not digits:
         return None
-    if not digits.startswith("55"):
-        digits = "55" + digits
-    if 12 <= len(digits) <= 13:
+    if not digits.startswith("351"):
+        digits = "351" + digits
+    if len(digits) == 12:
         return digits
     return None
 
@@ -243,73 +235,26 @@ def map_item_to_lead(item: dict, segment: str, location: str) -> dict:
 
 
 # ---------------------------------------------------------------------------
-# APIFY API
+# APIFY API — delega tudo para services/apify_service.py (cliente isolado).
+# As funcoes abaixo sao wrappers finos que so acrescentam logging de dominio.
 # ---------------------------------------------------------------------------
 
-def _http_json(method: str, url: str, body=None, token: str = "") -> dict:
-    """Faz requisicao HTTP e retorna JSON decodificado."""
-    data = json.dumps(body).encode("utf-8") if body else None
-    headers = {
-        "Content-Type": "application/json",
-        "Accept": "application/json",
-    }
-    req = urllib.request.Request(url, data=data, headers=headers, method=method)
-    try:
-        with urllib.request.urlopen(req, timeout=30) as resp:
-            return json.loads(resp.read().decode("utf-8"))
-    except urllib.error.HTTPError as exc:
-        body_text = exc.read().decode("utf-8", errors="replace")
-        raise RuntimeError(f"HTTP {exc.code} em {url}: {body_text}") from exc
-    except urllib.error.URLError as exc:
-        raise RuntimeError(f"Erro de conexao em {url}: {exc.reason}") from exc
-
-
 def start_apify_run(token: str, query: str, limit: int, logger: logging.Logger) -> str:
-    """Inicia o actor APIFY e retorna o run ID."""
-    url = f"{APIFY_BASE_URL}/acts/{APIFY_ACTOR_ID}/runs?token={token}"
-    payload = {
-        "searchStringsArray": [query],
-        "maxCrawledPlacesPerSearch": limit,
-        "language": "pt-BR",
-        "countryCode": "br",
-    }
     logger.info("Iniciando APIFY run: query='%s', limit=%d", query, limit)
-    result = _http_json("POST", url, body=payload)
-    run_id = result.get("data", {}).get("id")
-    if not run_id:
-        raise RuntimeError(f"Run ID nao encontrado na resposta: {result}")
+    run_id = apify_service.start_run(query, limit, token=token, country_code="pt", language="pt")
     logger.info("Run iniciado: %s", run_id)
     return run_id
 
 
 def wait_for_run(token: str, run_id: str, logger: logging.Logger) -> str:
-    """Aguarda o run terminar. Retorna o dataset ID."""
-    url = f"{APIFY_BASE_URL}/actor-runs/{run_id}?token={token}"
-    deadline = time.time() + POLL_TIMEOUT
-    while time.time() < deadline:
-        result = _http_json("GET", url)
-        status = result.get("data", {}).get("status", "")
-        logger.debug("Run %s status: %s", run_id, status)
-        if status == "SUCCEEDED":
-            dataset_id = result["data"]["defaultDatasetId"]
-            logger.info("Run SUCEDIDO. Dataset ID: %s", dataset_id)
-            return dataset_id
-        if status in ("FAILED", "ABORTED", "TIMED-OUT"):
-            raise RuntimeError(f"Run {run_id} terminou com status: {status}")
-        time.sleep(POLL_INTERVAL)
-    raise TimeoutError(f"Run {run_id} nao terminou em {POLL_TIMEOUT}s")
+    dataset_id = apify_service.wait_for_run(run_id, token=token)
+    logger.info("Run SUCEDIDO. Dataset ID: %s", dataset_id)
+    return dataset_id
 
 
 def fetch_dataset_items(token: str, dataset_id: str, logger: logging.Logger) -> list:
-    """Busca todos os itens do dataset APIFY."""
-    url = f"{APIFY_BASE_URL}/datasets/{dataset_id}/items?token={token}&format=json&clean=true"
     logger.info("Buscando itens do dataset %s...", dataset_id)
-    result = _http_json("GET", url)
-    # A resposta pode ser lista direta ou dict com 'items'
-    if isinstance(result, list):
-        items = result
-    else:
-        items = result.get("items") or result.get("data") or []
+    items = apify_service.fetch_dataset_items(dataset_id, token=token)
     logger.info("%d itens retornados pelo dataset", len(items))
     return items
 
@@ -320,6 +265,9 @@ def fetch_dataset_items(token: str, dataset_id: str, logger: logging.Logger) -> 
 
 def sync_lead_to_supabase(lead: dict, supabase_url: str, service_key: str, logger: logging.Logger):
     """Envia um lead para a tabela prospects no Supabase via REST API."""
+    import urllib.request
+    import urllib.error
+
     url = f"{supabase_url}/rest/v1/prospects"
     payload = {k: v for k, v in lead.items() if k != "raw_data"}
     data = json.dumps(payload).encode("utf-8")
@@ -383,9 +331,9 @@ def main():
         logger.error(str(exc))
         sys.exit(1)
 
-    apify_token = config.get("apify_api_token", "")
+    apify_token = get_env("APIFY_API_TOKEN")
     if not apify_token:
-        logger.error("apify_api_token nao encontrado em config.json")
+        logger.error("APIFY_API_TOKEN nao encontrado em ~/.operacao-ia/.env")
         sys.exit(1)
 
     # Profile para defaults
@@ -465,9 +413,9 @@ def run_search(config: dict, limit: int = 20, segment: str = "", location: str =
     """Executa busca APIFY e salva leads no SQLite. Retorna contagem de novos leads."""
     logger = setup_logging()
 
-    apify_token = config.get("apify_api_token", "")
+    apify_token = get_env("APIFY_API_TOKEN")
     if not apify_token:
-        logger.error("apify_api_token nao encontrado em config.json")
+        logger.error("APIFY_API_TOKEN nao encontrado em ~/.operacao-ia/.env")
         return 0
 
     profile = load_profile()

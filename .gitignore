@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+*.pyo
+.env
+.DS_Store
+*.db
+*.sqlite
+node_modules/
+dist/
+
+# Screenshots de auditoria (grandes, gerados por lead — nao commitar)
+scripts/services/screenshots/
+**/prospecting/audits/
