@@ -48,8 +48,16 @@ def ask(prompt, default=None):
 
 
 def _get(url, headers=None):
-    """GET request; retorna (status_code, body_dict)."""
-    req = urllib.request.Request(url, headers=headers or {})
+    """GET request; retorna (status_code, body_dict).
+
+    Inclui sempre um User-Agent: sem ele, APIs atras da Cloudflare (como a
+    Resend) bloqueiam o pedido com 403 "error code: 1010" (deteccao de bot
+    pelo User-Agent por omissao do urllib) antes mesmo de chegar ao servico —
+    o erro real (ex: chave restrita) fica escondido atras desse bloqueio.
+    """
+    merged_headers = {"User-Agent": "Harteg/1.0"}
+    merged_headers.update(headers or {})
+    req = urllib.request.Request(url, headers=merged_headers)
     try:
         with urllib.request.urlopen(req, timeout=15) as resp:
             body = json.loads(resp.read().decode())
@@ -125,8 +133,13 @@ def _detect_instance(instances_body):
 def setup_whatsapp(config):
     print("--- WhatsApp (Evolution API) ---\n")
 
-    url = config.get("evolution_api_url", "")
-    key = config.get("evolution_api_key", "")
+    # Mesma estrutura aninhada usada pelo Setup 1 (install_evolution.py) e pelo
+    # Guardian do Setup 2: config["evolution"] = {base_url, api_key, instance_name}.
+    # NUNCA usar chaves soltas (evolution_api_url/evolution_api_key) — quebrava
+    # a deteccao de credenciais ja configuradas nas etapas anteriores.
+    evolution = config.setdefault("evolution", {})
+    url = evolution.get("base_url", "")
+    key = evolution.get("api_key", "")
 
     if url and key:
         print(f"  Credenciais ja encontradas no config.json.")
@@ -136,10 +149,10 @@ def setup_whatsapp(config):
         ok, body = test_evolution(url, key)
         if ok:
             print("  WhatsApp conectado!\n")
-            if not config.get("evolution_instance"):
+            if not evolution.get("instance_name"):
                 instance = _detect_instance(body)
                 if instance:
-                    config["evolution_instance"] = instance
+                    evolution["instance_name"] = instance
                     print(f"  Instancia selecionada: {instance}\n")
             return config
         else:
@@ -166,11 +179,11 @@ def setup_whatsapp(config):
         ok, body = test_evolution(url, key)
         if ok:
             print("  WhatsApp conectado!\n")
-            config["evolution_api_url"] = url
-            config["evolution_api_key"] = key
+            evolution["base_url"] = url
+            evolution["api_key"] = key
             instance = _detect_instance(body)
             if instance:
-                config["evolution_instance"] = instance
+                evolution["instance_name"] = instance
                 print(f"  Instancia selecionada: {instance}\n")
             return config
         else:
@@ -186,23 +199,39 @@ def setup_whatsapp(config):
 # ---------------------------------------------------------------------------
 
 def test_resend(key):
-    """Testa conexao com Resend. Retorna True se 200."""
+    """Testa a chave Resend. Retorna True se 200.
+
+    Chaves Resend com permissao "so enviar" (a pratica recomendada, ja usada
+    no Setup 1) devolvem 401 "restricted_api_key" em QUALQUER endpoint de
+    leitura como /domains, mesmo com a chave correta. Tratamos esse caso
+    especifico como sucesso (a chave e valida, so nao tem essa permissao) —
+    qualquer outro erro (ex: chave invalida/revogada) continua a falhar.
+    """
     status, body = _get(
         "https://api.resend.com/domains",
         headers={"Authorization": f"Bearer {key}"},
     )
-    return status == 200, body
+    if status == 200:
+        return True, body
+    if status == 401 and isinstance(body, dict) and body.get("name") == "restricted_api_key":
+        return True, body
+    return False, body
 
 
 def _prompt_resend_from(config):
-    """Coleta e salva o remetente verificado do aluno (resend_from).
+    """Coleta e salva o remetente verificado do aluno.
+
+    Mesma estrutura aninhada usada pelo Setup 1 (setup_email.py):
+    config["email"] = {provider, api_key, from_email, ...}. NUNCA usar
+    chaves soltas (resend_api_key/resend_from).
 
     A Resend rejeita (403) qualquer envio de dominio nao verificado. Se o aluno
     ainda nao tem dominio proprio verificado, usamos 'onboarding@resend.dev' —
     o unico remetente que a Resend libera sem verificacao. NUNCA um dominio de
     terceiros.
     """
-    current = config.get("resend_from", "")
+    email = config.setdefault("email", {})
+    current = email.get("from_email", "")
     if current:
         print(f"  Remetente de email atual: {current}\n")
         return config
@@ -215,7 +244,7 @@ def _prompt_resend_from(config):
     from_addr = ask("  Remetente verificado (Enter = onboarding@resend.dev)").strip()
     if not from_addr:
         from_addr = "onboarding@resend.dev"
-    config["resend_from"] = from_addr
+    email["from_email"] = from_addr
     print(f"  Remetente configurado: {from_addr}\n")
     return config
 
@@ -223,7 +252,8 @@ def _prompt_resend_from(config):
 def setup_email(config):
     print("--- Email (Resend) ---\n")
 
-    key = config.get("resend_api_key", "")
+    email = config.setdefault("email", {})
+    key = email.get("api_key", "")
 
     if key:
         print(f"  Chave Resend ja encontrada no config.json (***{key[-4:]})")
@@ -255,7 +285,8 @@ def setup_email(config):
         ok, body = test_resend(key)
         if ok:
             print("  Email conectado!\n")
-            config["resend_api_key"] = key
+            email["provider"] = "resend"
+            email["api_key"] = key
             return _prompt_resend_from(config)
         else:
             print(f"  Falha na conexao: {body}")
@@ -337,8 +368,9 @@ def main():
     install_rate_limiter()
 
     # Checkpoint
-    has_wpp = bool(config.get("evolution_api_url") and config.get("evolution_api_key"))
-    has_email = bool(config.get("resend_api_key"))
+    evolution = config.get("evolution", {})
+    has_wpp = bool(evolution.get("base_url") and evolution.get("api_key"))
+    has_email = bool(config.get("email", {}).get("api_key"))
     detail = f"whatsapp={'ok' if has_wpp else 'skip'} email={'ok' if has_email else 'skip'}"
     mark_checkpoint("step_3_channels", "done", detail)
 
