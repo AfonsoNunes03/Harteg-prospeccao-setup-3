@@ -288,7 +288,8 @@ Abre no browser para ver leads e marcar status manualmente.
 Execute: `python3 setup/setup_prospecting_crm.py`
 
 O script vai:
-- Gerar template do dashboard HTML (dark theme)
+- Ler os leads reais gravados em prospects.db (Etapa 2) — nunca dados de exemplo
+- Gerar o dashboard HTML (dark theme) com esses leads embutidos
 - Tabela com Score, Temperatura, Potencial, Status
 - Status manual salvo no browser (localStorage)
 - Auto-refresh a cada 5 minutos
@@ -298,8 +299,10 @@ Apos o script:
 
 "Dashboard de prospeccao criado!
 
-Abriu no browser. Ainda esta vazio — vai ser preenchido quando os leads forem buscados.
-As colunas Score, Temperatura e Potencial mostram a analise de cada lead.
+Abriu no browser com os leads reais ja recolhidos na Etapa 2. As colunas Score,
+Temperatura e Potencial mostram a analise de cada lead. Se ainda nao tiver
+corrido nenhuma pesquisa, o dashboard abre vazio e preenche-se sozinho assim
+que houver leads.
 
 Pronto para a Etapa 6?"
 

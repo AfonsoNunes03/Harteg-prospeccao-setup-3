@@ -5,6 +5,7 @@ Gera o arquivo HTML do painel visual de campanha.
 """
 
 import json
+import sqlite3
 import sys
 from datetime import datetime
 from pathlib import Path
@@ -17,6 +18,7 @@ from lib import (
     DASHBOARD_HTML_PATH,
     LEADS_JSON_PATH,
     PROSPECTING_DASHBOARDS_DIR,
+    PROSPECTS_DB_PATH,
     load_profile,
     mark_checkpoint,
     open_in_browser,
@@ -71,7 +73,7 @@ def build_html(agency_name, leads_data=None):
         )
     return f"""\
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt-PT">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -228,53 +230,54 @@ function renderLeads(leads) {{
 
 
 # ---------------------------------------------------------------------------
-# Sample leads.json
+# Leads reais do prospects.db (recolhidos na Etapa 2 — nunca dados de exemplo)
 # ---------------------------------------------------------------------------
 
-SAMPLE_LEADS = [
-    {
-        "id": "lead_001",
-        "business_name": "Clinica Saude Total",
-        "name": "Dr. Carlos Mendes",
-        "segment": "clinicas medicas",
-        "phone": "5585991234567",
-        "email": "contato@saudetotal.com.br",
-        "score": 8,
-        "temperature": "quente",
-        "potential": "Alta demanda por agendamento automatico",
-        "current_step": 2,
-        "step_total": 7,
-        "status": "Em Sequencia",
-    },
-    {
-        "id": "lead_002",
-        "business_name": "Restaurante Bom Sabor",
-        "name": "Ana Lima",
-        "segment": "restaurantes",
-        "phone": "5585987654321",
-        "email": "",
-        "score": 6,
-        "temperature": "morno",
-        "potential": "Pode automatizar pedidos e reservas",
-        "current_step": 1,
-        "step_total": 7,
-        "status": "Novo",
-    },
-    {
-        "id": "lead_003",
-        "business_name": "Escritorio Pinheiro Advocacia",
-        "name": "Dr. Paulo Pinheiro",
-        "segment": "advogados",
-        "phone": "5585911223344",
-        "email": "paulo@pinheiroadv.com.br",
-        "score": 4,
-        "temperature": "frio",
-        "potential": "Oportunidade em triagem de clientes",
-        "current_step": 1,
-        "step_total": 7,
-        "status": "Novo",
-    },
-]
+def load_real_leads():
+    """Le os leads reais gravados em prospects.db pela Etapa 2 (Apify).
+    Devolve lista vazia se a base de dados ainda nao existir ou nao tiver leads
+    — o dashboard nunca mostra leads inventados."""
+    if not PROSPECTS_DB_PATH.exists():
+        return []
+    conn = sqlite3.connect(str(PROSPECTS_DB_PATH))
+    conn.row_factory = sqlite3.Row
+    try:
+        rows = conn.execute(
+            """
+            SELECT business_name, phone, email, segment, score, temperature,
+                   potential, current_step, responded, converted
+            FROM prospects
+            ORDER BY score DESC
+            """
+        ).fetchall()
+    except sqlite3.OperationalError:
+        return []
+    finally:
+        conn.close()
+
+    leads = []
+    for row in rows:
+        status = "Novo"
+        if row["converted"]:
+            status = "Convertido"
+        elif row["responded"]:
+            status = "Respondeu"
+        elif (row["current_step"] or 0) > 0:
+            status = "Em Sequencia"
+        leads.append({
+            "id": row["phone"] or row["business_name"],
+            "business_name": row["business_name"],
+            "segment": row["segment"] or "-",
+            "phone": row["phone"] or "",
+            "email": row["email"] or "",
+            "score": row["score"] or 0,
+            "temperature": row["temperature"] or "frio",
+            "potential": row["potential"] or "",
+            "current_step": row["current_step"] or 0,
+            "step_total": 7,
+            "status": status,
+        })
+    return leads
 
 
 # ---------------------------------------------------------------------------
@@ -304,36 +307,39 @@ def main():
     PROSPECTING_DASHBOARDS_DIR.mkdir(parents=True, exist_ok=True)
     TEMPLATES_DIR.mkdir(parents=True, exist_ok=True)
 
+    # --- Carrega leads reais (Etapa 2) ---
+    leads = load_real_leads()
+    if leads:
+        print(f"  [OK] {len(leads)} lead(s) real(is) encontrado(s) em prospects.db.")
+    else:
+        print("  [AVISO] Ainda nao ha leads em prospects.db (corre a Etapa 2 primeiro).")
+        print("          O dashboard e gerado vazio e preenche-se sozinho depois.")
+    print()
+
     # --- Gera HTML ---
     print("  Gerando HTML do dashboard...")
-    html_content = build_html(agency_name, SAMPLE_LEADS)
+    html_content = build_html(agency_name, leads)
 
     # Salva no diretorio operacional
     DASHBOARD_HTML_PATH.write_text(html_content, encoding="utf-8")
     print(f"  [OK] Dashboard salvo em:")
     print(f"       {DASHBOARD_HTML_PATH}")
 
-    # Salva copia no repositorio (templates/)
+    # Salva copia no repositorio (templates/) — SEM leads embutidos, para nao
+    # gravar dados reais de prospects (nomes, telefones) no git. A copia do
+    # repo usa fetch('leads.json') em runtime, o operacional (~/.operacao-ia/)
+    # e que tem os dados reais embutidos inline.
     repo_copy = TEMPLATES_DIR / "dashboard.html"
-    repo_copy.write_text(html_content, encoding="utf-8")
-    print(f"  [OK] Copia salva em: {repo_copy}")
+    repo_copy.write_text(build_html(agency_name, leads_data=None), encoding="utf-8")
+    print(f"  [OK] Copia (template, sem dados) salva em: {repo_copy}")
     print()
 
-    # --- Cria leads.json de amostra se nao existir ---
-    if not LEADS_JSON_PATH.exists():
-        LEADS_JSON_PATH.write_text(
-            json.dumps(SAMPLE_LEADS, ensure_ascii=False, indent=2),
-            encoding="utf-8",
-        )
-        print("  [OK] leads.json de amostra criado com 3 leads.")
-    else:
-        # Conta leads existentes
-        try:
-            existing = json.loads(LEADS_JSON_PATH.read_text(encoding="utf-8"))
-            n = len(existing) if isinstance(existing, list) else len(existing.get("leads", []))
-            print(f"  [OK] leads.json ja existe com {n} lead(s) — mantido.")
-        except Exception:
-            print("  [AVISO] leads.json existente nao pode ser lido — mantido sem alteracao.")
+    # --- Grava leads.json com os dados reais (fonte: prospects.db) ---
+    LEADS_JSON_PATH.write_text(
+        json.dumps(leads, ensure_ascii=False, indent=2),
+        encoding="utf-8",
+    )
+    print(f"  [OK] leads.json gravado com {len(leads)} lead(s).")
     print()
 
     # --- Resumo ---

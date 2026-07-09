@@ -479,7 +479,7 @@ def action_send(config: dict, dry_run: bool, limit: int) -> None:
 
 _DASHBOARD_TEMPLATE = """\
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt-PT">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -591,6 +591,9 @@ def action_dashboard(config: dict) -> None:
     rows = _get_all_prospects(conn)
     conn.close()
 
+    profile = load_profile()
+    default_price = profile.get("price_range", "")
+
     leads = []
     for row in rows:
         last_sent = row["last_sent_at"] or ""
@@ -611,7 +614,7 @@ def action_dashboard(config: dict) -> None:
             "current_step": int(row["current_step"] or 0),
             "responded": bool(row["responded"]),
             "status": status,
-            "price": row["price"] or "R$3.990",
+            "price": row["price"] or default_price,
             "last_sent_at": last_sent,
             "created_at": row["created_at"] or "",
             "channel": row["channel"] or "whatsapp",
@@ -626,7 +629,6 @@ def action_dashboard(config: dict) -> None:
     LOG.info("leads.json gerado: %d prospects | %s", len(leads), LEADS_JSON_PATH)
 
     # Regenera HTML com dados embutidos (sem fetch — funciona em file://)
-    profile = load_profile()
     agency_name = profile.get("agency_name", "Agencia IA")
     html = _build_dashboard_html(agency_name, leads)
     DASHBOARD_HTML_PATH.parent.mkdir(parents=True, exist_ok=True)
