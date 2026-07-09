@@ -55,6 +55,6 @@ schtasks /query /tn "OperacaoIA-Prospecting-Daily"
 ## Observações
 
 - Usa `/pausar-prospeccao` para suspender a automação novamente
-- Se os plists não existirem (macOS), volta a executar: `python3 zx-control-semana3/setup/setup_automation.py`
+- Se os plists não existirem (macOS), volta a executar: `python3 harteg-prospeccao-setup-3/setup/setup_automation.py`
 - Para executar imediatamente sem esperar pelo horário agendado:
   `python3 ~/.operacao-ia/scripts/prospecting_engine.py --daily`

@@ -20,7 +20,7 @@
 
 1. Abre o terminal na pasta do projeto:
 
-   cd ~/zx-control-semana3
+   cd ~/harteg-prospeccao-setup-3
 
 2. Inicia o Claude Code:
 
@@ -77,7 +77,7 @@ O assistente vai guiar-te pelas 9 etapas de configuração.
 
 ## Estrutura de ficheiros
 
-    zx-control-semana3/
+    harteg-prospeccao-setup-3/
     |-- CLAUDE.md                      Instruções do projeto para o Claude
     |-- README.md                      Este ficheiro
     |-- .env.example                   Template das variáveis de ambiente (sem valores reais)

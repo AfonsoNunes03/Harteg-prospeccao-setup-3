@@ -491,7 +491,7 @@ Qualquer coisa, estou por aqui!
 - **Objetivo:** Transformar a operação de passiva em ativa com prospeção automatizada
 - **Pré-requisito:** Harteg Atendimento IA (phase_completed >= 9) e Harteg Operação Robusta (week2.completed) concluídos
 - **Pasta base do aluno:** `~/.operacao-ia/`
-- **Pasta deste repositório:** `~/zx-control-semana3/` (ou onde o aluno clonou — o diretório ainda não foi renomeado para a convenção harteg-*-setup-N usada pelos outros dois produtos)
+- **Pasta deste repositório:** `~/harteg-prospeccao-setup-3/` (ou onde o aluno clonou)
 - **Apify/Firecrawl/Groq:** tokens em `~/.operacao-ia/.env` (nunca em config.json) — Apify/Firecrawl após a Etapa 2, Groq após a Etapa 4
 - **Playwright:** browser Chromium instalado após a Etapa 2; screenshots em `~/.operacao-ia/prospecting/audits/<lead>/`
 - **Copy personalizada:** gerada por lead via Groq (services/groq_service.py), a partir da auditoria real — nunca templates fixos com estatísticas inventadas

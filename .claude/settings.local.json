@@ -3,7 +3,7 @@
   "effort": "high",
   "permissions": {
     "allow": [
-      "Bash(find ~/zx-control-semana* ~/projetos/zx-control-semana* -type f -name \"*.html\")"
+      "Bash(find ~/harteg-prospeccao-setup-3* ~/projetos/harteg-prospeccao-setup-3* -type f -name \"*.html\")"
     ]
   }
 }
